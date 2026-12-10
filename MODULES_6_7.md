@@ -93,15 +93,27 @@ tolérances, les exceptions et les rejets ; acheteur, directeur et direction gé
 ## Principaux fichiers
 
 - `src/main/java/mg/grh/service/achat/ReceptionLivraisonService.java` : règles métier du module 6.
-- `src/main/java/mg/grh/controller/web/AchatReceptionWebController.java` et
+- `src/main/java/mg/grh/controller/web/achat/AchatReceptionWebController.java` et
   `src/main/resources/templates/achat/receptions/` : pages du module 6.
 - `src/main/java/mg/grh/service/achat/FactureAchatService.java` : règles métier du module 7.
-- `src/main/java/mg/grh/controller/web/AchatFactureWebController.java` et
+- `src/main/java/mg/grh/controller/web/achat/AchatFactureWebController.java` et
   `src/main/resources/templates/achat/factures/` : pages du module 7.
 - `src/main/java/mg/grh/model/achat/` et `src/main/java/mg/grh/repository/achat/` : correspondances JPA des tables
   `bon_livraison`, `bon_reception`, `br_ligne`, `facture_fournisseur`, `facture_ligne`, `tolerance_facture` et leurs statuts.
 - `src/main/resources/templates/header.html` : liens de navigation selon les rôles, dont le nouveau bloc Comptable.
-- `src/test/java/mg/grh/ResteALivrerTest.java` et `src/test/java/mg/grh/RapprochementFactureTest.java` : tests.
+- `src/test/java/mg/grh/ResteALivrerTest.java` et `src/test/java/mg/grh/RapprochementFactureTest.java` : tests
+- `src/test/java/mg/grh/AdvicePorteeTest.java` : garde-fou sur la portee de `WebBindingAdvice`.
+
+## Organisation des packages
+
+Les six controleurs du processus achat sont regroupes dans `mg.grh.controller.web.achat`, comme les
+correspondances JPA dans `model.achat`, les DTO dans `dto.achat`, les repositories dans `repository.achat` et les
+services dans `service.achat`.
+
+Le sous-package est volontairement place **sous** `controller.web`, et non dans un `controller.achat` parallele :
+`WebBindingAdvice` est declare sur `basePackages = "mg.grh.controller.web"` et transforme les chaines vides des
+formulaires en `null`, ce qui evite de violer les CHECK de la base. Un package `controller.achat` sortirait de sa
+portee et casserait silencieusement la liaison des formulaires achat. `AdvicePorteeTest` verrouille ce point.
 
 ## Base de données
 
