@@ -31,6 +31,10 @@ public class DemandeAchat {
     @ManyToOne @JoinColumn(name = "id_valideur_hierarchique") private Responsable valideurHierarchique;
     @Column(name = "date_validation_hierarchique") private LocalDateTime dateValidationHierarchique;
     @ManyToOne @JoinColumn(name = "id_proforma_propose") private Proforma proformaPropose;
+    @ManyToOne @JoinColumn(name = "id_proforma_retenu") private Proforma proformaRetenu;
+    @ManyToOne @JoinColumn(name = "id_decideur_choix") private Responsable decideurChoix;
+    @Column(name = "date_choix") private LocalDateTime dateChoix;
+    @Column(name = "motif_choix") private String motifChoix;
     @OneToMany(mappedBy = "demandeAchat", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("id ASC") private List<DaLigne> lignes = new ArrayList<>();
     public boolean estHmp() { return typeDemande != null && "HMP".equals(typeDemande.getLibelle()); }

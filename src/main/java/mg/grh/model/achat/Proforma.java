@@ -5,6 +5,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import mg.grh.model.Responsable;
 import java.time.LocalDate;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 @Entity @Table(name="proforma") @Getter @Setter @NoArgsConstructor
@@ -18,4 +19,5 @@ public class Proforma {
  @Column(name="delai_paiement_jours", nullable=false) private Integer delaiPaiementJours;
  @ManyToOne @JoinColumn(name="id_acheteur", nullable=false) private Responsable acheteur;
  @OneToMany(mappedBy="proforma", cascade=CascadeType.ALL, orphanRemoval=true) private List<ProformaLigne> lignes = new ArrayList<>();
+ public BigDecimal getTotal() { return lignes.stream().map(l -> l.getQuantite().multiply(l.getPrixUnitaire())).reduce(BigDecimal.ZERO, BigDecimal::add); }
 }
