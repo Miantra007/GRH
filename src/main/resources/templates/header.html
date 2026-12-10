@@ -82,6 +82,31 @@
                     <a class="sidebar-link" th:href="@{/directeur/besoins/nouveau}"
                        th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/directeur/besoins')} ? 'active'">
                         <i class="fa-solid fa-square-plus"></i><span>Nouveau besoin</span></a>
+                    <div class="nav-section">Achats</div>
+                    <a class="sidebar-link" th:href="@{/achat/demandes}"
+                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/demandes')} ? 'active'">
+                        <i class="fa-solid fa-cart-shopping"></i><span>Demandes d’achat</span></a>
+                </th:block>
+
+                <!-- ---------- Demandeur / Acheteur ---------- -->
+                <th:block th:if="${session.user.type == 'DEMANDEUR' or session.user.type == 'ACHETEUR'}">
+                    <div class="nav-section">Achats</div>
+                    <a class="sidebar-link" th:href="@{/achat/demandes}"
+                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/demandes')} ? 'active'">
+                        <i class="fa-solid fa-cart-shopping"></i><span>Demandes d’achat</span></a>
+                    <a class="sidebar-link" th:if="${session.user.type == 'ACHETEUR'}" th:href="@{/achat/consultations}"
+                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/consultations')} ? 'active'">
+                        <i class="fa-solid fa-scale-balanced"></i><span>Consultations</span></a>
+                    <a class="sidebar-link" th:if="${session.user.type == 'ACHETEUR'}" th:href="@{/achat/parametres-consultation}"
+                       th:classappend="${uriCourante == '/achat/parametres-consultation'} ? 'active'">
+                        <i class="fa-solid fa-sliders"></i><span>Seuils de comparaison</span></a>
+                </th:block>
+
+                <th:block th:if="${session.user.type == 'MAGASINIER'}">
+                    <div class="nav-section">Achats</div>
+                    <a class="sidebar-link" th:href="@{/achat/stock}"
+                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/stock')} ? 'active'">
+                        <i class="fa-solid fa-boxes-stacked"></i><span>Contrôle du stock</span></a>
                 </th:block>
 
                 <!-- ---------- Finance ---------- -->
@@ -90,6 +115,10 @@
                     <a class="sidebar-link" th:href="@{/finance/besoins}"
                        th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/finance/besoins')} ? 'active'">
                         <i class="fa-solid fa-coins"></i><span>Besoins à valider</span></a>
+                    <div class="nav-section">Achats</div>
+                    <a class="sidebar-link" th:href="@{/achat/consultations}"
+                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/consultations')} ? 'active'">
+                        <i class="fa-solid fa-scale-balanced"></i><span>Consultations</span></a>
                 </th:block>
 
                 <!-- ---------- Candidat ---------- -->
@@ -123,6 +152,9 @@
                         <th:block th:case="'DG'">Direction générale</th:block>
                         <th:block th:case="'DIRECTEUR'">Directeur</th:block>
                         <th:block th:case="'FINANCE'">Finance</th:block>
+                        <th:block th:case="'DEMANDEUR'">Demandeur</th:block>
+                        <th:block th:case="'ACHETEUR'">Acheteur</th:block>
+                        <th:block th:case="'MAGASINIER'">Magasinier</th:block>
                         <th:block th:case="*">Candidat</th:block>
                     </small>
                 </span>
@@ -145,6 +177,9 @@
                 <th:block th:case="'DG'">Espace direction générale</th:block>
                 <th:block th:case="'DIRECTEUR'">Espace directeur</th:block>
                 <th:block th:case="'FINANCE'">Espace finance</th:block>
+                <th:block th:case="'DEMANDEUR'">Espace demandes d’achat</th:block>
+                <th:block th:case="'ACHETEUR'">Espace achats</th:block>
+                <th:block th:case="'MAGASINIER'">Espace magasin</th:block>
                 <th:block th:case="*">Espace candidat</th:block>
             </div>
             <div class="topbar-actions">
