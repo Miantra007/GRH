@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Paiements fournisseurs')}" ></head>
+<body>
+<header th:replace="~{header :: nav}"></header>
+<main class="container-xl py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div><p class="text-uppercase text-secondary small mb-1">Processus achat · Module 8</p><h1 class="h3 mb-1">Paiements fournisseurs</h1>
+            <p class="text-secondary mb-0">Seules les factures rapprochées et non annulées peuvent être réglées.</p></div>
+    </div>
+    <div class="alert alert-success" th:if="${succes}" th:text="${succes}"></div>
+    <div class="alert alert-danger" th:if="${erreur}" th:text="${erreur}"></div>
+
+    <section class="card shadow-sm mb-4">
+        <div class="card-header bg-white"><h2 class="h5 mb-0">Enregistrer un règlement</h2></div>
+        <div class="card-body">
+            <form method="post" th:action="@{/finance/achats/paiements}" th:object="${formulaire}">
+                <div class="row g-3 mb-3">
+                    <div class="col-md-3"><label class="form-label" for="datePaiement">Date du paiement</label><input class="form-control" id="datePaiement" type="date" th:field="*{datePaiement}" required></div>
+                    <div class="col-md-3"><label class="form-label" for="mode">Mode de paiement</label><select class="form-select" id="mode" th:field="*{idModePaiement}" required><option value="">Choisir…</option><option th:each="mode : ${modes}" th:value="${mode.id_mode_paiement}" th:text="${mode.libelle}"></option></select></div>
+                    <div class="col-md-6"><label class="form-label" for="reference">Référence bancaire / pièce (facultatif)</label><input class="form-control" id="reference" th:field="*{reference}" maxlength="80"></div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead><tr><th>Facture</th><th>Fournisseur</th><th>Échéance</th><th class="text-end">TTC</th><th class="text-end">Déjà payé</th><th class="text-end">Solde</th><th style="width: 180px">À régler maintenant</th></tr></thead>
+                        <tbody>
+                        <tr th:each="facture, stat : ${factures}">
+                            <td><strong th:text="${facture.numero_interne}"></strong><br><small class="text-secondary" th:text="${facture.numero_facture}"></small><input type="hidden" th:field="*{affectations[__${stat.index}__].idFacture}"></td>
+                            <td th:text="${facture.fournisseur}"></td><td th:text="${facture.date_echeance != null ? #dates.format(facture.date_echeance, 'dd/MM/yyyy') : '—'}"></td>
+                            <td class="text-end" th:text="${#numbers.formatDecimal(facture.montant_ttc, 1, 'POINT', 2, 'COMMA')}"></td>
+                            <td class="text-end" th:text="${#numbers.formatDecimal(facture.montant_regle, 1, 'POINT', 2, 'COMMA')}"></td>
+                            <td class="text-end fw-semibold" th:text="${#numbers.formatDecimal(facture.solde, 1, 'POINT', 2, 'COMMA')}"></td>
+                            <td><input class="form-control text-end" type="number" min="0.01" step="0.01" placeholder="0,00" th:field="*{affectations[__${stat.index}__].montant}" th:attr="max=${facture.solde}"></td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(factures)}"><td colspan="7" class="text-center text-secondary py-4">Aucune facture validée avec un solde à payer.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
+                    <small class="text-secondary">Le paiement total est calculé à partir des montants affectés. Plusieurs factures d’un même fournisseur peuvent être réglées ensemble.</small>
+                    <button class="btn btn-primary" type="submit" th:disabled="${#lists.isEmpty(factures)}">Enregistrer le paiement</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <section class="card shadow-sm">
+        <div class="card-header bg-white"><h2 class="h5 mb-0">Derniers paiements enregistrés</h2></div>
+        <div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>N° paiement</th><th>Date</th><th>Fournisseur</th><th>Mode / référence</th><th>Enregistré par</th><th class="text-end">Montant</th></tr></thead>
+            <tbody><tr th:each="p : ${historique}"><td th:text="${p.numero}"></td><td th:text="${#dates.format(p.date_paiement, 'dd/MM/yyyy')}"></td><td th:text="${p.fournisseur}"></td><td><span th:text="${p.mode}"></span><small class="d-block text-secondary" th:text="${p.reference != null ? p.reference : '—'}"></small></td><td th:text="${p.responsable}"></td><td class="text-end" th:text="${#numbers.formatDecimal(p.montant, 1, 'POINT', 2, 'COMMA')}"></td></tr>
+            <tr th:if="${#lists.isEmpty(historique)}"><td colspan="6" class="text-center text-secondary py-3">Aucun paiement enregistré.</td></tr></tbody>
+        </table></div>
+    </section>
+</main>
+</body>
+</html>
