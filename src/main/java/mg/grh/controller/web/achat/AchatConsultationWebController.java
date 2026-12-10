@@ -1,4 +1,4 @@
-package mg.grh.controller.web;
+package mg.grh.controller.web.achat;
 
 import jakarta.servlet.http.HttpSession;
 import mg.grh.dto.achat.ParametreConsultationForm;
