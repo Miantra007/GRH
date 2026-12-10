@@ -35,7 +35,11 @@ public class AuthService {
                 case "Administrateur RH" -> "RH";
                 case "Direction générale" -> "DG";
                 case "Directeur" -> "DIRECTEUR";
+                case "Manager" -> "DIRECTEUR";
                 case "Financier" -> "FINANCE";
+                case "Demandeur" -> "DEMANDEUR";
+                case "Acheteur" -> "ACHETEUR";
+                case "Magasinier" -> "MAGASINIER";
                 default -> "AUTRE";
             };
             return Optional.of(new SessionUser(type, r.get().getId(), r.get().getEmail()));
