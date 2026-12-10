@@ -77,6 +77,7 @@
                     <div class="nav-section">Achats</div>
                     <a class="sidebar-link" th:href="@{/achat/validation}"><i class="fa-solid fa-cart-shopping"></i><span>Validation des achats</span></a>
                     <a class="sidebar-link" th:href="@{/achat/validation/parametres}"><i class="fa-solid fa-sliders"></i><span>Seuils d’approbation</span></a>
+                    <a class="sidebar-link" th:href="@{/achat/commandes}"><i class="fa-solid fa-file-invoice"></i><span>Bons de commande</span></a>
                 </th:block>
 
                 <!-- ---------- Directeur ---------- -->
@@ -90,6 +91,7 @@
                        th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/demandes')} ? 'active'">
                         <i class="fa-solid fa-cart-shopping"></i><span>Demandes d’achat</span></a>
                     <a class="sidebar-link" th:href="@{/achat/validation}"><i class="fa-solid fa-clipboard-check"></i><span>Validation des achats</span></a>
+                    <a class="sidebar-link" th:href="@{/achat/commandes}"><i class="fa-solid fa-file-invoice"></i><span>Bons de commande</span></a>
                 </th:block>
 
                 <!-- ---------- Demandeur / Acheteur ---------- -->
@@ -101,6 +103,7 @@
                     <a class="sidebar-link" th:if="${session.user.type == 'ACHETEUR'}" th:href="@{/achat/consultations}"
                        th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/consultations')} ? 'active'">
                         <i class="fa-solid fa-scale-balanced"></i><span>Consultations</span></a>
+                    <a class="sidebar-link" th:if="${session.user.type == 'ACHETEUR'}" th:href="@{/achat/commandes}"><i class="fa-solid fa-file-invoice"></i><span>Bons de commande</span></a>
                     <a class="sidebar-link" th:if="${session.user.type == 'ACHETEUR'}" th:href="@{/achat/parametres-consultation}"
                        th:classappend="${uriCourante == '/achat/parametres-consultation'} ? 'active'">
                         <i class="fa-solid fa-sliders"></i><span>Seuils de comparaison</span></a>
