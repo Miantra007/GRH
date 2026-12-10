@@ -90,6 +90,10 @@
                     <a class="sidebar-link" th:href="@{/finance/besoins}"
                        th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/finance/besoins')} ? 'active'">
                         <i class="fa-solid fa-coins"></i><span>Besoins à valider</span></a>
+                    <div class="nav-section">Processus achat</div>
+                    <a class="sidebar-link" th:href="@{/finance/achats/paiements}"
+                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/finance/achats/paiements')} ? 'active'">
+                        <i class="fa-solid fa-money-bill-transfer"></i><span>Paiements fournisseurs</span></a>
                 </th:block>
 
                 <!-- ---------- Candidat ---------- -->
