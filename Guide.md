@@ -12,5 +12,5 @@
 - Si oui -> bouton dispatch stock vers le stock du departement 
 - Si non -> bouton consulter fournisseur (au moins 3)-> sort le proforma de tous les fournisseur par rapport seuil (kpi) 
 - Le directeur generale fait le choix final
-- Bon commande -> rattacher au fournisseur choisit -> remplit formulaire de bon de commande (engagement)
+- Bon commande -> rattacher au fournisseur choisit -> remplit formulaire de bon de commande (engagement) -> directeur achat
 
