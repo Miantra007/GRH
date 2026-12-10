@@ -1,0 +1,17 @@
+package mg.grh.model.achat.ref;
+
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
+
+/** Statut d'un bon de retour (table ref_bon_retour_statut). */
+@Entity
+@Table(name = "ref_bon_retour_statut")
+@Getter
+@Setter
+public class StatutRetour extends RefAchat {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id_statut")
+    private Long id;
+}

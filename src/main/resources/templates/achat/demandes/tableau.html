@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+<section th:fragment="tableau(demandes)" class="card-grh overflow-hidden mb-3">
+    <div class="table-responsive" th:if="${!#lists.isEmpty(demandes)}">
+        <table class="table table-grh mb-0">
+            <thead><tr><th>N°</th><th>Département</th><th>Créée par</th><th>Articles</th><th>Priorité</th><th>Souhaitée le</th><th>Statut</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="d : ${demandes}">
+                <td class="fw-semibold" th:text="${d.numero}"></td>
+                <td th:text="${d.departement.nomDept}"></td>
+                <td class="small" th:text="${d.createur.email}"></td>
+                <td class="small"><span th:each="l, s : ${d.lignes}" th:text="${@fmt.q(l.quantiteDemandee)} + ' ' + ${l.article.designation} + (${s.last} ? '' : ', ')"></span></td>
+                <td th:text="${d.priorite.libelle}"></td>
+                <td class="small" th:text="${@fmt.d(d.dateSouhaitee)}"></td>
+                <td><span th:replace="~{achat/commun :: badge(${d.statut.code})}"></span></td>
+                <td class="text-end"><a class="btn btn-sm btn-light border" th:href="@{/achat/demandes/{id}(id=${d.id})}">Ouvrir</a></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="etat-vide" th:if="${#lists.isEmpty(demandes)}"><p class="mb-0">Aucune demande.</p></div>
+</section>
+</body>
+</html>

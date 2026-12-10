@@ -11,4 +11,6 @@ public interface ResponsableRepository extends JpaRepository<Responsable, Intege
     Optional<Responsable> findByEmail(String email);
 
     List<Responsable> findByRoleLibelle(String libelle);
+
+    List<Responsable> findByRoleLibelleOrderByEmailAsc(String libelle);
 }

@@ -1,13 +1,13 @@
 package mg.grh.dto.achat;
 
+import lombok.Getter;
+import lombok.Setter;
+
 import java.math.BigDecimal;
 
+/** Montant d'un paiement affecté à une facture. */
+@Getter @Setter
 public class AffectationPaiementForm {
-    private Integer idFacture;
+    private Long idFacture;
     private BigDecimal montant;
-
-    public Integer getIdFacture() { return idFacture; }
-    public void setIdFacture(Integer idFacture) { this.idFacture = idFacture; }
-    public BigDecimal getMontant() { return montant; }
-    public void setMontant(BigDecimal montant) { this.montant = montant; }
 }

@@ -4,49 +4,9 @@
 <body>
 <header th:replace="~{header :: nav}"></header>
 <main class="container-xl py-4">
-
-  <div class="page-header mb-4">
-    <h1>Mes bons de commande</h1>
-    <p class="text-muted mb-0">
-      Commandes que <strong th:text="${fournisseur.nom}"></strong> a reçues du service achat.
-      Un bon de commande n’apparaît ici qu’une fois envoyé : il engage alors l’entreprise.
-    </p>
-  </div>
-
-  <div th:replace="~{fragments :: messages}"></div>
-
-  <section class="card-grh p-0 overflow-hidden">
-    <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0">
-        <thead>
-          <tr>
-            <th>N° BC</th>
-            <th>Date</th>
-            <th>Envoyé le</th>
-            <th>Version</th>
-            <th>Statut</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr th:each="bc : ${commandes}">
-            <td class="fw-semibold" th:text="${bc.numero}"></td>
-            <td th:text="${#temporals.format(bc.dateBc, 'dd/MM/yyyy')}"></td>
-            <td th:text="${#temporals.format(bc.dateEnvoi, 'dd/MM/yyyy HH:mm')}"></td>
-            <td th:text="'v' + ${bc.versionCourante}"></td>
-            <td><span class="badge text-bg-secondary" th:text="${bc.statutBc.libelle}"></span></td>
-            <td class="text-end">
-              <a class="btn btn-sm btn-outline-primary" th:href="@{/achat/fournisseur/commandes/{id}(id=${bc.id})}">Voir</a>
-            </td>
-          </tr>
-          <tr th:if="${#lists.isEmpty(commandes)}">
-            <td colspan="6" class="text-center text-muted py-4">Aucun bon de commande reçu.</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
-
+    <div th:replace="~{achat/commun :: entete('fa-file-invoice', 'Mes bons de commande', 'Confirmez les commandes reçues puis livrez avec votre bon de livraison.')}"></div>
+    <div th:replace="~{fragments :: messages}"></div>
+    <div th:replace="~{achat/commandes/tableau :: tableau(${commandes}, '/achat/fournisseur/commandes/')}"></div>
 </main>
 <th:block th:replace="~{fragments :: scripts}"></th:block>
 </body>

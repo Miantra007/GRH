@@ -4,53 +4,44 @@
 <body>
 <header th:replace="~{header :: nav}"></header>
 <main class="container-xl py-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <div>
-            <h1 class="h2 mb-1">Factures fournisseurs</h1>
-            <p class="text-muted mb-0">Rapprochement à 3 pièces : ne payer que ce qui a été commandé et réellement accepté.</p>
-        </div>
-        <a class="btn btn-primary" th:if="${peutSaisir}" th:href="@{/achat/factures/nouveau}">Enregistrer une facture</a>
-    </div>
+    <div th:replace="~{achat/commun :: entete('fa-receipt', 'Factures fournisseurs', 'Étape 13 : la Finance enregistre la facture officielle transmise par le fournisseur et la rapproche du BC, des BR et des avoirs.')}"></div>
     <div th:replace="~{fragments :: messages}"></div>
 
-    <div class="alert alert-light border small">
-        Tolérances en vigueur : prix <strong th:text="${tolerance.tolerancePrixPct}"></strong> %,
-        quantité <strong th:text="${tolerance.toleranceQtePct}"></strong> %
-        (depuis le <span th:text="${tolerance.dateEffet}"></span>).
-        <a th:href="@{/achat/factures/parametres}">Modifier</a>
-    </div>
+    <section class="card-grh card-corps mb-4" th:if="${achat.finance}">
+        <h2 class="h6 fw-bold">Enregistrer une facture reçue</h2>
+        <form class="d-flex gap-2" method="get" th:action="@{/achat/factures/nouvelle}" th:if="${!#lists.isEmpty(commandes)}">
+            <select class="form-select" name="bcId" style="max-width: 520px">
+                <option th:each="b : ${commandes}" th:value="${b.id}" th:text="${b.numero} + ' — ' + ${b.fournisseur.email} + ' — ' + ${@fmt.ar(b.montantTtc)} + ' Ar TTC'"></option>
+            </select>
+            <button class="btn btn-primary" type="submit"><i class="fa-solid fa-plus me-1"></i>Saisir la facture</button>
+        </form>
+        <p class="small text-muted mb-0" th:if="${#lists.isEmpty(commandes)}">Aucun BC avec une réception validée.</p>
+    </section>
 
-    <div class="card-grh p-0 overflow-hidden">
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead><tr><th>N° interne</th><th>N° fournisseur</th><th>Fournisseur</th><th>BC</th><th>Date</th>
-                    <th>Échéance</th><th>Rapprochement</th><th>Paiement</th><th></th></tr></thead>
+    <section class="card-grh overflow-hidden">
+        <div class="table-responsive" th:if="${!#lists.isEmpty(factures)}">
+            <table class="table table-grh mb-0">
+                <thead><tr><th>N° interne</th><th>N° fournisseur</th><th>BC</th><th>Fournisseur</th><th>Date / échéance</th><th class="text-end">TTC</th><th class="text-end">Avoirs</th><th class="text-end">Payé</th><th class="text-end">Reste dû</th><th>Contrôle</th><th>Paiement</th><th></th></tr></thead>
                 <tbody>
-                <tr th:each="f:${factures}" th:classappend="${f.annulee} ? 'table-secondary' : ''">
+                <tr th:each="f : ${factures}" th:with="s=${situations[f.id]}">
                     <td class="fw-semibold" th:text="${f.numeroInterne}"></td>
                     <td th:text="${f.numeroFacture}"></td>
-                    <td th:text="${f.fournisseur.nom}"></td>
                     <td th:text="${f.bonCommande.numero}"></td>
-                    <td th:text="${f.dateFacture}"></td>
-                    <td th:text="${f.dateEcheance} ?: '—'"></td>
-                    <td>
-                        <span class="badge"
-                              th:classappend="${f.statutRapprochement.libelle == 'CONFORME'} ? 'text-bg-success'
-                                   : (${f.statutRapprochement.libelle == 'BLOQUEE'} ? 'text-bg-danger'
-                                   : (${f.statutRapprochement.libelle == 'EXCEPTION'} ? 'text-bg-warning' : 'text-bg-secondary'))"
-                              th:text="${f.statutRapprochement.libelle}"></span>
-                        <span class="badge text-bg-dark ms-1" th:if="${f.annulee}">annulée</span>
-                    </td>
-                    <td><span class="badge text-bg-light text-dark" th:text="${f.statutPaiement.libelle}"></span></td>
-                    <td class="text-end"><a class="btn btn-sm btn-outline-primary" th:href="@{/achat/factures/{id}(id=${f.id})}">Détails</a></td>
-                </tr>
-                <tr th:if="${#lists.isEmpty(factures)}">
-                    <td colspan="9" class="text-center text-muted py-4">Aucune facture enregistrée.</td>
+                    <td class="small" th:text="${f.fournisseur.email}"></td>
+                    <td class="small" th:text="${@fmt.d(f.dateFacture)} + ' / ' + ${@fmt.d(f.dateEcheance)}"></td>
+                    <td class="text-end" th:text="${@fmt.ar(s.montantTtc)}"></td>
+                    <td class="text-end" th:text="${@fmt.ar(s.avoirsTtc)}"></td>
+                    <td class="text-end" th:text="${@fmt.ar(s.paye)}"></td>
+                    <td class="text-end fw-bold" th:text="${@fmt.ar(s.reste)}"></td>
+                    <td><span th:replace="~{achat/commun :: badge(${f.statutControle.code})}"></span></td>
+                    <td><span th:replace="~{achat/commun :: badge(${s.statutPaiement})}"></span></td>
+                    <td class="text-end"><a class="btn btn-sm btn-light border" th:href="@{/achat/factures/{id}(id=${f.id})}">Ouvrir</a></td>
                 </tr>
                 </tbody>
             </table>
         </div>
-    </div>
+        <div class="etat-vide" th:if="${#lists.isEmpty(factures)}"><p class="mb-0">Aucune facture enregistrée.</p></div>
+    </section>
 </main>
 <th:block th:replace="~{fragments :: scripts}"></th:block>
 </body>

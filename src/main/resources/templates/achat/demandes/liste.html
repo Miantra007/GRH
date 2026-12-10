@@ -1,8 +1,29 @@
 <!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments :: head('Demandes d’achat')}"></head><body>
-<header th:replace="~{header :: nav}"></header><main class="container-xl py-4">
-<div class="d-flex justify-content-between align-items-center mb-4"><div><h1 class="mb-1">Mes demandes d’achat</h1><p class="text-muted mb-0">Brouillons et demandes soumises.</p></div><a th:if="${peutCreer}" class="btn btn-primary" th:href="@{/achat/demandes/nouvelle}"><i class="fa-solid fa-plus me-1"></i>Nouvelle DA</a></div>
-<div th:replace="~{fragments :: messages}"></div>
-<section class="card-grh p-0 overflow-hidden mb-4"><div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Numéro</th><th>Type</th><th>Département</th><th>Date souhaitée</th><th>Statut</th><th></th></tr></thead><tbody><tr th:each="da : ${demandes}"><td class="fw-semibold" th:text="${da.numero}"></td><td th:text="${da.typeDemande.libelle}"></td><td th:text="${da.departement.nomDept}"></td><td th:text="${#temporals.format(da.dateSouhaitee, 'dd/MM/yyyy')}"></td><td><span class="badge text-bg-secondary" th:text="${da.statutDa.libelle}"></span></td><td class="text-end"><a class="btn btn-sm btn-outline-primary" th:href="@{/achat/demandes/{id}(id=${da.id})}">Voir</a></td></tr><tr th:if="${#lists.isEmpty(demandes)}"><td colspan="6" class="text-center text-muted py-4">Aucune demande d’achat.</td></tr></tbody></table></div></section>
-<section th:if="${not #lists.isEmpty(aValider)}" class="card-grh p-0 overflow-hidden"><div class="p-3 border-bottom"><h2 class="h5 mb-0">DA à valider — directeur de département</h2><p class="text-muted small mb-0">Demandes émises dans les départements que vous dirigez.</p></div><div class="table-responsive"><table class="table table-hover align-middle mb-0"><tbody><tr th:each="da : ${aValider}"><td class="fw-semibold" th:text="${da.numero}"></td><td th:text="${da.createur.email}"></td><td th:text="${da.departement.nomDept}"></td><td><span class="badge text-bg-light" th:text="${da.typeDemande.libelle}"></span></td><td class="text-end"><a class="btn btn-sm btn-primary" th:href="@{/achat/demandes/{id}(id=${da.id})}">Examiner</a></td></tr></tbody></table></div></section>
-</main><th:block th:replace="~{fragments :: scripts}"></th:block></body></html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Demandes d’achat')}"></head>
+<body>
+<header th:replace="~{header :: nav}"></header>
+<main class="container-xl py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+        <div th:replace="~{achat/commun :: entete('fa-cart-shopping', 'Demandes d’achat', 'Étapes 1 et 2 : création par le Manager, validation par le directeur du département.')}"></div>
+        <a class="btn btn-primary" th:if="${achat.demandeur}" th:href="@{/achat/demandes/nouvelle}"><i class="fa-solid fa-plus me-1"></i>Nouvelle demande</a>
+    </div>
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <th:block th:if="${achat.demandeur}">
+        <h2 class="h6 fw-bold mt-2">Mes demandes</h2>
+        <div th:replace="~{achat/demandes/tableau :: tableau(${mesDemandes})}"></div>
+    </th:block>
+    <th:block th:if="${achat.directeurDepartement}">
+        <h2 class="h6 fw-bold mt-4">Demandes de mon département (directeur)</h2>
+        <div th:replace="~{achat/demandes/tableau :: tableau(${demandesDirigees})}"></div>
+    </th:block>
+    <th:block th:if="${achat.suiviGlobal}">
+        <h2 class="h6 fw-bold mt-4">Toutes les demandes transmises</h2>
+        <div th:replace="~{achat/demandes/tableau :: tableau(${toutes})}"></div>
+    </th:block>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+
+</body>
+</html>

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+<section th:fragment="tableau(commandes, lien)" class="card-grh overflow-hidden mb-3">
+    <div class="table-responsive" th:if="${!#lists.isEmpty(commandes)}">
+        <table class="table table-grh mb-0">
+            <thead><tr><th>N° BC</th><th>DA</th><th>Fournisseur</th><th>Date</th><th class="text-end">Montant TTC</th><th>Statut</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="b : ${commandes}">
+                <td class="fw-semibold" th:text="${b.numero}"></td>
+                <td th:text="${b.demande.numero}"></td>
+                <td class="small" th:text="${b.fournisseur.email}"></td>
+                <td class="small" th:text="${@fmt.d(b.dateBc)}"></td>
+                <td class="text-end" th:text="${@fmt.ar(b.montantTtc)}"></td>
+                <td><span th:replace="~{achat/commun :: badge(${b.statut.code})}"></span></td>
+                <td class="text-end"><a class="btn btn-sm btn-light border" th:href="@{${lien + b.id}}">Ouvrir</a></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="etat-vide" th:if="${#lists.isEmpty(commandes)}"><p class="mb-0">Aucun bon de commande.</p></div>
+</section>
+</body>
+</html>

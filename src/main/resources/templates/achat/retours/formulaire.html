@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Nouveau bon de retour')}"></head>
+<body>
+<header th:replace="~{header :: nav}"></header>
+<main class="container-xl py-4" style="max-width: 860px">
+    <div th:replace="~{achat/commun :: entete('fa-truck-arrow-right', 'Préparer un bon de retour', 'BC ' + ${ligne.bcLigne.bonCommande.numero} + ' · BR ' + ${ligne.bonReception.numero} + ' · ' + ${ligne.article.designation})}"></div>
+    <div th:replace="~{fragments :: messages}"></div>
+    <form method="post" th:action="@{/achat/retours}" th:object="${formulaire}" class="card-grh card-corps">
+        <input type="hidden" th:field="*{reclamationId}">
+        <input type="hidden" th:field="*{brLigneId}">
+        <dl class="detail-grille mb-4">
+            <div th:replace="~{fragments :: ligne('Fournisseur', ${ligne.bcLigne.bonCommande.fournisseur.email})}"></div>
+            <div th:replace="~{fragments :: ligne('Réclamation', ${reclamation != null ? reclamation.numero + ' — ' + @fmt.q(reclamation.quantite) + ' réclamée(s)' : 'Aucune (unités en quarantaine à la réception)'})}"></div>
+            <div th:replace="~{fragments :: ligne('En quarantaine (article)', ${@fmt.q(quarantaine)})}"></div>
+        </dl>
+        <div class="row g-3">
+            <div class="col-md-4"><label class="form-label">Quantité retournée</label><input class="form-control" type="number" min="0.001" step="0.001" th:field="*{quantite}" required></div>
+            <div class="col-md-8"><label class="form-label">Motif</label>
+                <select class="form-select" th:field="*{motifId}" required><option th:each="m : ${motifs}" th:value="${m.id}" th:text="${m.libelle}"></option></select></div>
+            <div class="col-12"><label class="form-label">Commentaire</label><textarea class="form-control" rows="2" th:field="*{commentaire}"></textarea></div>
+        </div>
+        <p class="small text-muted mt-3">Le stock ne diminue qu’à la remise physique : d’abord depuis la quarantaine (articles jamais intégrés au stock utilisable), sans double sortie.</p>
+        <div class="d-flex gap-2">
+            <a class="btn btn-light border" href="javascript:history.back()">Retour</a>
+            <button class="btn btn-primary" type="submit">Créer le bon de retour</button>
+        </div>
+    </form>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

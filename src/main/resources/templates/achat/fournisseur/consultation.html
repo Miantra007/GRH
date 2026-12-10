@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${invitation.consultation.numero})}"></head>
+<body>
+<header th:replace="~{header :: nav}"></header>
+<main class="container-xl py-4" style="max-width: 1080px">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+        <div th:replace="~{achat/commun :: entete('fa-file-signature', 'Demande de devis ' + ${invitation.consultation.numero}, 'Déposez votre devis avec le PDF original, ou déclinez la consultation.')}"></div>
+        <span th:replace="~{achat/commun :: badge(${invitation.statut.code})}"></span>
+    </div>
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <th:block th:if="${ouverte}">
+        <form th:replace="~{achat/consultations/devis-form :: formulaire}"></form>
+        <form class="card-grh card-corps mt-3 d-flex gap-2" method="post" th:action="@{/achat/fournisseur/consultations/{id}/decliner(id=${invitation.id})}" data-confirm="Décliner cette consultation ?" data-confirm-style="btn-danger">
+            <input class="form-control" name="commentaire" placeholder="Raison (facultatif)">
+            <button class="btn btn-outline-danger text-nowrap" type="submit">Décliner</button>
+        </form>
+    </th:block>
+
+    <section class="card-grh overflow-hidden" th:if="${invitation.devis != null}" th:with="d=${invitation.devis}">
+        <div class="card-tete"><span class="section-icon"><i class="fa-solid fa-file-invoice-dollar"></i></span><h2 class="titre-section">Votre devis transmis</h2>
+            <a class="ms-auto btn btn-sm btn-light border" target="_blank" th:href="@{/achat/devis/{id}/pdf(id=${d.id})}"><i class="fa-solid fa-file-pdf me-1"></i>PDF</a></div>
+        <div class="table-responsive">
+            <table class="table table-grh mb-0">
+                <thead><tr><th>Article</th><th class="text-end">Quantité</th><th class="text-end">PU HT</th><th class="text-end">TVA %</th><th class="text-end">Montant HT</th></tr></thead>
+                <tbody>
+                <tr th:each="l : ${d.lignes}"><td th:text="${l.daLigne.article.designation}"></td><td class="text-end" th:text="${@fmt.q(l.quantite)}"></td>
+                    <td class="text-end" th:text="${@fmt.ar(l.prixUnitaire)}"></td><td class="text-end" th:text="${@fmt.q(l.tauxTva)}"></td><td class="text-end" th:text="${@fmt.ar(l.montantHt)}"></td></tr>
+                <tr class="table-light"><td colspan="4" class="text-end fw-bold">Total (HT + TVA + frais <span th:text="${@fmt.ar(d.fraisLivraison)}"></span>)</td><td class="text-end fw-bold" th:text="${@fmt.ar(d.montantTotal)} + ' Ar'"></td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="card-corps small text-muted">Livraison <span th:text="${d.delaiLivraisonJours}"></span> j · paiement <span th:text="${d.delaiPaiementJours}"></span> j · valable jusqu’au <span th:text="${@fmt.d(d.dateValidite)}"></span></div>
+    </section>
+    <div class="alert alert-secondary" th:if="${!ouverte and invitation.devis == null}">Cette consultation n’attend plus de devis de votre part.</div>
+    <a class="btn btn-light border mt-3" th:href="@{/achat/fournisseur/consultations}">Retour</a>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

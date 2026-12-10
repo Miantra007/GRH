@@ -1,1 +1,67 @@
-<!DOCTYPE html><html lang="fr" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments :: head('Consultations fournisseurs')}"></head><body><header th:replace="~{header :: nav}"></header><main class="container-xl py-4"><div class="d-flex justify-content-between align-items-center mb-4"><div><h1 class="mb-1">Consultations fournisseurs</h1><p class="text-muted mb-0">DA contrôlées par le magasinier avec un reliquat à acheter.</p></div><a th:if="${session.user.type == 'ACHETEUR'}" class="btn btn-outline-primary" th:href="@{/achat/parametres-consultation}"><i class="fa-solid fa-sliders me-1"></i>Seuils</a></div><div th:replace="~{fragments :: messages}"></div><section class="card-grh p-0 overflow-hidden"><div class="table-responsive"><table class="table table-hover mb-0"><thead><tr><th>DA</th><th>Type</th><th>Département</th><th>Priorité</th><th></th></tr></thead><tbody><tr th:each="da:${demandes}"><td class="fw-semibold" th:text="${da.numero}"></td><td th:text="${da.typeDemande.libelle}"></td><td th:text="${da.departement.nomDept}"></td><td th:text="${da.prioriteChoix != null ? da.prioriteChoix.libelle : 'DELAI'}"></td><td class="text-end"><a class="btn btn-sm btn-primary" th:href="@{/achat/consultations/{id}(id=${da.id})}">Comparer</a></td></tr><tr th:if="${#lists.isEmpty(demandes)}"><td colspan="5" class="text-center text-muted py-4">Aucune DA prête pour la consultation.</td></tr></tbody></table></div></section></main><th:block th:replace="~{fragments :: scripts}"></th:block></body></html>
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Consultations fournisseurs')}"></head>
+<body>
+<header th:replace="~{header :: nav}"></header>
+<main class="container-xl py-4">
+    <div th:replace="~{achat/commun :: entete('fa-scale-balanced', 'Consultations fournisseurs', 'Étapes 4 à 6 : devis, comparaison, décision de la Direction générale.')}"></div>
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <section class="card-grh overflow-hidden mb-4" th:if="${achat.directeurAchat}">
+        <div class="card-tete"><span class="section-icon"><i class="fa-solid fa-hourglass-half"></i></span><h2 class="titre-section">DA à mettre en consultation</h2></div>
+        <div class="table-responsive" th:if="${!#lists.isEmpty(aConsulter)}">
+            <table class="table table-grh mb-0">
+                <thead><tr><th>DA</th><th>Département</th><th>Quantités à acheter</th><th></th></tr></thead>
+                <tbody>
+                <tr th:each="d : ${aConsulter}">
+                    <td><a class="fw-semibold" th:href="@{/achat/demandes/{id}(id=${d.id})}" th:text="${d.numero}"></a></td>
+                    <td th:text="${d.departement.nomDept}"></td>
+                    <td class="small"><span th:each="l, s : ${d.lignes}" th:if="${l.quantiteAAcheter.signum() > 0}" th:text="${@fmt.q(l.quantiteAAcheter)} + ' ' + ${l.article.designation} + ' '"></span></td>
+                    <td class="text-end"><a class="btn btn-sm btn-primary" th:href="@{/achat/consultations/nouvelle(daId=${d.id})}">Lancer la consultation</a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="etat-vide" th:if="${#lists.isEmpty(aConsulter)}"><p class="mb-0">Aucune DA en attente de consultation.</p></div>
+    </section>
+
+    <section class="card-grh overflow-hidden mb-4" th:if="${achat.dg}">
+        <div class="card-tete"><span class="section-icon"><i class="fa-solid fa-gavel"></i></span><h2 class="titre-section">Comparatifs à décider</h2></div>
+        <div class="table-responsive" th:if="${!#lists.isEmpty(aDecider)}">
+            <table class="table table-grh mb-0">
+                <tbody>
+                <tr th:each="c : ${aDecider}">
+                    <td class="fw-semibold" th:text="${c.numero}"></td><td th:text="${c.demande.numero} + ' · ' + ${c.demande.departement.nomDept}"></td>
+                    <td th:text="${c.nombreDevis} + ' devis'"></td>
+                    <td class="text-end"><a class="btn btn-sm btn-primary" th:href="@{/achat/consultations/{id}/comparatif(id=${c.id})}">Voir le comparatif et décider</a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="etat-vide" th:if="${#lists.isEmpty(aDecider)}"><p class="mb-0">Aucun comparatif en attente de décision.</p></div>
+    </section>
+
+    <section class="card-grh overflow-hidden">
+        <div class="card-tete"><span class="section-icon"><i class="fa-solid fa-list"></i></span><h2 class="titre-section">Toutes les consultations</h2></div>
+        <div class="table-responsive" th:if="${!#lists.isEmpty(consultations)}">
+            <table class="table table-grh mb-0">
+                <thead><tr><th>N°</th><th>DA</th><th>Créée le</th><th>Fournisseurs</th><th>Devis reçus</th><th>Statut</th><th></th></tr></thead>
+                <tbody>
+                <tr th:each="c : ${consultations}">
+                    <td class="fw-semibold" th:text="${c.numero}"></td>
+                    <td th:text="${c.demande.numero}"></td>
+                    <td class="small" th:text="${@fmt.d(c.dateCreation)}"></td>
+                    <td th:text="${c.fournisseurs.size()}"></td>
+                    <td th:text="${c.nombreDevis}"></td>
+                    <td><span th:replace="~{achat/commun :: badge(${c.statut.code})}"></span></td>
+                    <td class="text-end"><a class="btn btn-sm btn-light border" th:href="@{/achat/consultations/{id}(id=${c.id})}">Ouvrir</a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="etat-vide" th:if="${#lists.isEmpty(consultations)}"><p class="mb-0">Aucune consultation.</p></div>
+    </section>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

@@ -35,7 +35,7 @@ public class AuthService {
                 case "Administrateur RH" -> "RH";
                 case "Direction générale" -> "DG";
                 case "Directeur" -> "DIRECTEUR";
-                case "Manager" -> "DIRECTEUR";
+                case "Manager" -> "MANAGER";
                 case "Financier" -> "FINANCE";
                 case "Demandeur" -> "DEMANDEUR";
                 case "Acheteur" -> "ACHETEUR";

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${retour.numero})}"></head>
+<body>
+<header th:replace="~{header :: nav}"></header>
+<main class="container-xl py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+        <div th:replace="~{achat/commun :: entete('fa-truck-arrow-right', 'Bon de retour ' + ${retour.numero}, 'Fournisseur : ' + ${retour.fournisseur.email} + ' · BC ' + ${retour.bonCommande.numero})}"></div>
+        <span th:replace="~{achat/commun :: badge(${retour.statut.code})}"></span>
+    </div>
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <section class="card-grh card-corps mb-4">
+        <dl class="detail-grille">
+            <div th:replace="~{fragments :: ligne('Date', ${@fmt.d(retour.dateRetour)})}"></div>
+            <div th:replace="~{fragments :: ligne('Préparé par', ${retour.createur.email})}"></div>
+            <div th:replace="~{fragments :: ligne('Réclamation', ${retour.reclamation != null ? retour.reclamation.numero : null})}"></div>
+            <div th:replace="~{fragments :: ligne('Commentaire / preuve de remise', ${retour.commentaire})}"></div>
+        </dl>
+    </section>
+    <section class="card-grh overflow-hidden mb-4">
+        <div class="table-responsive">
+            <table class="table table-grh mb-0">
+                <thead><tr><th>Article</th><th>BR d’origine</th><th class="text-end">Quantité</th><th>Motif</th></tr></thead>
+                <tbody>
+                <tr th:each="l : ${retour.lignes}">
+                    <td class="fw-semibold" th:text="${l.article.designation}"></td>
+                    <td th:text="${l.brLigne != null ? l.brLigne.bonReception.numero : '—'}"></td>
+                    <td class="text-end" th:text="${@fmt.q(l.quantite)}"></td>
+                    <td th:text="${l.motif.libelle}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <form th:if="${achat.directeurAchat and retour.estStatut('BROUILLON')}" method="post" th:action="@{/achat/retours/{id}/valider(id=${retour.id})}" data-confirm="Autoriser ce retour ?">
+            <button class="btn btn-primary" type="submit"><i class="fa-solid fa-check me-1"></i>Autoriser le retour</button>
+        </form>
+        <form th:if="${achat.magasinier and retour.estStatut('VALIDE')}" class="d-flex gap-1" method="post" th:action="@{/achat/retours/{id}/remettre(id=${retour.id})}" data-confirm="Confirmer la remise physique au fournisseur ? Le stock sera diminué.">
+            <input class="form-control" name="preuve" placeholder="Preuve de remise (transporteur, bordereau, nom…)" required style="min-width: 320px">
+            <button class="btn btn-primary text-nowrap" type="submit"><i class="fa-solid fa-truck me-1"></i>Remis au fournisseur</button>
+        </form>
+        <form th:if="${(achat.directeurAchat or achat.magasinier) and (retour.estStatut('BROUILLON') or retour.estStatut('VALIDE'))}" class="d-flex gap-1" method="post"
+              th:action="@{/achat/retours/{id}/annuler(id=${retour.id})}" data-confirm="Annuler ce bon de retour ?" data-confirm-style="btn-danger">
+            <input class="form-control" name="motif" placeholder="Motif" required>
+            <button class="btn btn-outline-danger text-nowrap" type="submit">Annuler</button>
+        </form>
+        <a class="btn btn-light border" th:href="@{/achat/retours}">Retour à la liste</a>
+    </div>
+    <div th:replace="~{achat/commun :: historique(${historique})}"></div>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

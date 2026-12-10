@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Suivi par ligne de BC : commandée, reçue, acceptée, surplus, réclamée, conforme, annulée, RLA -->
+<section th:fragment="etat(etat, rla)" class="card-grh overflow-hidden mb-4">
+    <div class="card-tete"><span class="section-icon"><i class="fa-solid fa-truck-fast"></i></span><h2 class="titre-section">Livraison et reste à livrer (RLA)</h2>
+        <span class="ms-auto badge-statut" th:classappend="${rla != null and rla.signum() > 0} ? 'cree' : 'valide'" th:if="${rla != null}" th:text="'RLA total : ' + ${@fmt.q(rla)}"></span></div>
+    <div class="table-responsive">
+        <table class="table table-grh mb-0">
+            <thead><tr><th>Article</th><th class="text-end">Commandée</th><th class="text-end">Reçue</th><th class="text-end">Acceptée</th><th class="text-end">Surplus accepté</th><th class="text-end">Surplus en attente</th><th class="text-end">Réclamée</th><th class="text-end">Conforme</th><th class="text-end">Annulée</th><th class="text-end">RLA</th></tr></thead>
+            <tbody>
+            <tr th:each="l : ${etat}">
+                <td class="fw-semibold" th:text="${l.ligne.article.designation}"></td>
+                <td class="text-end" th:text="${@fmt.q(l.commandee)}"></td>
+                <td class="text-end" th:text="${@fmt.q(l.recue)}"></td>
+                <td class="text-end" th:text="${@fmt.q(l.acceptee)}"></td>
+                <td class="text-end" th:text="${@fmt.q(l.surplusAccepte)}"></td>
+                <td class="text-end" th:text="${@fmt.q(l.surplusEnAttente)}"></td>
+                <td class="text-end" th:classappend="${l.reclamee.signum() > 0} ? 'text-danger'" th:text="${@fmt.q(l.reclamee)}"></td>
+                <td class="text-end fw-semibold" th:text="${@fmt.q(l.conforme)}"></td>
+                <td class="text-end" th:text="${@fmt.q(l.annulee)}"></td>
+                <td class="text-end fw-bold" th:classappend="${l.rla.signum() > 0} ? 'text-warning' : 'text-success'" th:text="${@fmt.q(l.rla)}"></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="card-corps border-top small text-muted">RLA = commandée − conforme − annulée. Conforme = acceptée (BR validés) + surplus accepté − réclamée.</div>
+</section>
+</body>
+</html>

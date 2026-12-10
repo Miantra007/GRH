@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Achats')}"></head>
+<body>
+<header th:replace="~{header :: nav}"></header>
+<main class="container-xl py-4">
+    <div th:replace="~{achat/commun :: entete('fa-gauge', 'Tableau de bord achat', 'Les tâches qui vous attendent dans le processus d’achat.')}"></div>
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <div class="row g-3">
+        <div class="col-md-6 col-xl-4" th:each="t : ${taches}">
+            <a class="card-grh card-corps d-flex align-items-center gap-3 text-decoration-none h-100" th:href="@{${t['lien']}}">
+                <span class="section-icon"><i class="fa-solid" th:classappend="${t['icone']}"></i></span>
+                <span class="flex-grow-1 text-body fw-semibold" th:text="${t['libelle']}">Tâche</span>
+                <span class="badge-statut" th:classappend="${t['nombre'] > 0} ? 'cree' : 'neutre'" th:text="${t['nombre']}">0</span>
+            </a>
+        </div>
+    </div>
+    <div class="card-grh etat-vide" th:if="${#lists.isEmpty(taches)}">
+        <i class="fa-solid fa-circle-info"></i>
+        <p class="fw-semibold text-body mb-0">Aucune fonction achat n’est associée à votre compte.</p>
+    </div>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

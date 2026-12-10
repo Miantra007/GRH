@@ -1,10 +1,146 @@
 <!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments :: head('Demande d’achat')}"></head><body>
-<header th:replace="~{header :: nav}"></header><main class="container-xl py-4">
-<div class="d-flex justify-content-between align-items-start mb-4"><div><a th:href="@{/achat/demandes}" class="small"><i class="fa-solid fa-arrow-left me-1"></i>Mes demandes</a><h1 class="mt-2 mb-1" th:text="${demande.numero}"></h1><span class="badge text-bg-secondary" th:text="${demande.statutDa.libelle}"></span></div><a th:if="${peutModifier}" class="btn btn-outline-primary" th:href="@{/achat/demandes/{id}/modifier(id=${demande.id})}"><i class="fa-solid fa-pen me-1"></i>Modifier</a></div>
-<div th:replace="~{fragments :: messages}"></div>
-<div class="card-grh p-4 mb-4"><dl class="row mb-0"><dt class="col-sm-3">Type</dt><dd class="col-sm-9" th:text="${demande.typeDemande.libelle}"></dd><dt class="col-sm-3">Département</dt><dd class="col-sm-9" th:text="${demande.departement.nomDept}"></dd><dt class="col-sm-3">Centre de coût</dt><dd class="col-sm-9" th:text="${demande.centreCout.code + ' — ' + demande.centreCout.libelle}"></dd><dt class="col-sm-3">Date souhaitée</dt><dd class="col-sm-9" th:text="${#temporals.format(demande.dateSouhaitee, 'dd/MM/yyyy')}"></dd><dt class="col-sm-3">Justification</dt><dd class="col-sm-9" th:text="${demande.justification}"></dd><dt class="col-sm-3">Validation du directeur</dt><dd class="col-sm-9"><span th:if="${demande.estValideeParDirecteur()}" th:text="${demande.directeur.email + ' — ' + #temporals.format(demande.dateValidationDirecteur, 'dd/MM/yyyy HH:mm')}"></span><span th:unless="${demande.estValideeParDirecteur()}" class="text-muted">En attente du directeur de <span th:text="${demande.departement.nomDept}"></span></span></dd></dl></div>
-<section class="card-grh p-0 overflow-hidden mb-4"><div class="p-3 border-bottom"><h2 class="h5 mb-0">Articles demandés</h2></div><div class="table-responsive"><table class="table mb-0"><thead><tr><th>Article</th><th>Quantité</th><th>Commentaire</th></tr></thead><tbody><tr th:each="ligne : ${demande.lignes}"><td th:text="${ligne.article.code + ' — ' + ligne.article.designation}"></td><td th:text="${ligne.quantite + ' ' + ligne.article.unite.code}"></td><td th:text="${ligne.commentaire ?: '—'}"></td></tr></tbody></table></div></section>
-<div th:if="${attenteDirecteur}" class="alert alert-info">Cette demande doit être validée par le directeur du département <strong th:text="${demande.departement.nomDept}"></strong> avant d’être soumise au service achat.</div>
-<div class="d-flex gap-2"><form th:if="${peutValiderDirecteur}" th:action="@{/achat/demandes/{id}/validation-directeur(id=${demande.id})}" method="post"><button class="btn btn-success" type="submit"><i class="fa-solid fa-check me-1"></i>Valider la demande</button></form><form th:if="${peutSoumettre}" th:action="@{/achat/demandes/{id}/soumettre(id=${demande.id})}" method="post"><button class="btn btn-primary" type="submit"><i class="fa-solid fa-paper-plane me-1"></i>Soumettre la DA</button></form></div>
-</main><th:block th:replace="~{fragments :: scripts}"></th:block></body></html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${demande.numero})}"></head>
+<body>
+<header th:replace="~{header :: nav}"></header>
+<main class="container-xl py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+        <div th:replace="~{achat/commun :: entete('fa-cart-shopping', 'Demande d’achat ' + ${demande.numero}, ${demande.departement.nomDept} + ' · créée par ' + ${demande.createur.email})}"></div>
+        <span th:replace="~{achat/commun :: badge(${demande.statut.code})}"></span>
+    </div>
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <section class="card-grh mb-4">
+                <div class="card-tete"><span class="section-icon"><i class="fa-solid fa-circle-info"></i></span><h2 class="titre-section">Informations</h2></div>
+                <div class="card-corps">
+                    <dl class="detail-grille">
+                        <div th:replace="~{fragments :: ligne('Département', ${demande.departement.nomDept})}"></div>
+                        <div th:replace="~{fragments :: ligne('Centre de coût', ${demande.centreCout != null ? demande.centreCout.code + ' — ' + demande.centreCout.libelle : null})}"></div>
+                        <div th:replace="~{fragments :: ligne('Priorité', ${demande.priorite.libelle})}"></div>
+                        <div th:replace="~{fragments :: ligne('Date souhaitée', ${@fmt.d(demande.dateSouhaitee)})}"></div>
+                        <div th:replace="~{fragments :: ligne('Créée le', ${@fmt.d(demande.dateCreation)})}"></div>
+                        <div th:replace="~{fragments :: ligne('Soumise le', ${@fmt.d(demande.dateSoumission)})}"></div>
+                        <div th:replace="~{fragments :: ligne('Validateur', ${validateur})}"></div>
+                        <div th:replace="~{fragments :: ligne('Justification', ${demande.justification})}"></div>
+                    </dl>
+                </div>
+            </section>
+
+            <section class="card-grh overflow-hidden mb-4">
+                <div class="card-tete"><span class="section-icon"><i class="fa-solid fa-list"></i></span><h2 class="titre-section">Articles</h2></div>
+                <div class="table-responsive">
+                    <table class="table table-grh mb-0">
+                        <thead><tr><th>Article</th><th class="text-end">Demandée</th><th class="text-end">Servie par le stock</th><th class="text-end">À acheter</th><th class="text-end">Remise au département</th><th>Spécification</th></tr></thead>
+                        <tbody>
+                        <tr th:each="l : ${demande.lignes}">
+                            <td class="fw-semibold" th:text="${l.article.designation}"></td>
+                            <td class="text-end" th:text="${@fmt.q(l.quantiteDemandee)} + ' ' + ${l.article.unite}"></td>
+                            <td class="text-end" th:text="${@fmt.q(l.quantiteStock)}"></td>
+                            <td class="text-end fw-semibold" th:text="${@fmt.q(l.quantiteAAcheter)}"></td>
+                            <td class="text-end" th:text="${@fmt.q(q.distribue(l.id))}"></td>
+                            <td class="small text-muted" th:text="${l.specification} ?: '—'"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="card-grh overflow-hidden mb-4" th:if="${!#lists.isEmpty(consultations) or !#lists.isEmpty(commandes)}">
+                <div class="card-tete"><span class="section-icon"><i class="fa-solid fa-diagram-project"></i></span><h2 class="titre-section">Suite du dossier</h2></div>
+                <div class="table-responsive">
+                    <table class="table table-grh mb-0">
+                        <tbody>
+                        <tr th:each="c : ${consultations}">
+                            <td>Consultation</td><td class="fw-semibold" th:text="${c.numero}"></td>
+                            <td class="small" th:text="${c.fournisseurs.size()} + ' fournisseur(s), ' + ${c.nombreDevis} + ' devis'"></td>
+                            <td><span th:replace="~{achat/commun :: badge(${c.statut.code})}"></span></td>
+                            <td class="text-end"><a th:if="${achat.directeurAchat or achat.dg or achat.finance}" class="btn btn-sm btn-light border" th:href="@{/achat/consultations/{id}(id=${c.id})}">Ouvrir</a></td>
+                        </tr>
+                        <tr th:each="b : ${commandes}">
+                            <td>Bon de commande</td><td class="fw-semibold" th:text="${b.numero}"></td>
+                            <td class="small" th:text="${b.fournisseur.email} + ' · ' + ${@fmt.ar(b.montantTtc)} + ' Ar TTC'"></td>
+                            <td><span th:replace="~{achat/commun :: badge(${b.statut.code})}"></span></td>
+                            <td class="text-end"><a th:if="${achat.suiviGlobal}" class="btn btn-sm btn-light border" th:href="@{/achat/commandes/{id}(id=${b.id})}">Ouvrir</a></td>
+                        </tr>
+                        <tr th:each="r : ${receptions}">
+                            <td>Bon de réception</td><td class="fw-semibold" th:text="${r.numero}"></td>
+                            <td class="small" th:text="'Reçu le ' + ${@fmt.d(r.dateReception)} + ' · article défectueux : réclamation depuis le BR'"></td>
+                            <td><span th:replace="~{achat/commun :: badge(${r.statut.code})}"></span></td>
+                            <td class="text-end"><a class="btn btn-sm btn-light border" th:href="@{/achat/receptions/{id}(id=${r.id})}">Ouvrir</a></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <div th:replace="~{achat/commun :: historique(${historique})}"></div>
+        </div>
+
+        <div class="col-lg-4">
+            <section class="card-grh card-corps mb-3" th:if="${budget != null}">
+                <h2 class="h6 fw-bold">Budget du centre de coût (année en cours)</h2>
+                <dl class="mb-0 small">
+                    <div class="d-flex justify-content-between"><dt>Alloué</dt><dd class="mb-1" th:text="${@fmt.ar(budget['alloue'])} + ' Ar'"></dd></div>
+                    <div class="d-flex justify-content-between"><dt>Engagé (BC)</dt><dd class="mb-1" th:text="${@fmt.ar(budget['engage'])} + ' Ar'"></dd></div>
+                    <div class="d-flex justify-content-between fw-bold"><dt>Reste</dt><dd class="mb-0" th:text="${@fmt.ar(budget['reste'])} + ' Ar'"></dd></div>
+                </dl>
+            </section>
+
+            <!-- Actions du créateur -->
+            <section class="card-grh card-corps mb-3" th:if="${peutModifier or peutAnnuler}">
+                <h2 class="h6 fw-bold">Mes actions</h2>
+                <div class="d-grid gap-2">
+                    <a class="btn btn-outline-primary" th:if="${peutModifier}" th:href="@{/achat/demandes/{id}/modifier(id=${demande.id})}"><i class="fa-solid fa-pen me-1"></i>Modifier</a>
+                    <form th:if="${peutModifier}" method="post" th:action="@{/achat/demandes/{id}/soumettre(id=${demande.id})}" data-confirm="Soumettre cette demande au directeur du département ?">
+                        <button class="btn btn-primary w-100" type="submit"><i class="fa-solid fa-paper-plane me-1"></i>Soumettre</button>
+                    </form>
+                    <form th:if="${peutAnnuler}" method="post" th:action="@{/achat/demandes/{id}/annuler(id=${demande.id})}" data-confirm="Annuler définitivement cette demande ?" data-confirm-style="btn-danger">
+                        <input class="form-control form-control-sm mb-2" name="motif" placeholder="Motif de l’annulation" required>
+                        <button class="btn btn-outline-danger w-100" type="submit">Annuler la demande</button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- Étape 2 : décision du directeur du département (ou de la DG pour le département Achat) -->
+            <section class="card-grh card-corps mb-3" th:if="${peutValider}">
+                <h2 class="h6 fw-bold">Validation hiérarchique</h2>
+                <form method="post" th:action="@{/achat/demandes/{id}/decision(id=${demande.id})}">
+                    <textarea class="form-control mb-2" name="commentaire" rows="2" placeholder="Commentaire (obligatoire pour un rejet ou une correction)"></textarea>
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-success" name="decision" value="APPROUVEE"><i class="fa-solid fa-check me-1"></i>Approuver</button>
+                        <button class="btn btn-outline-warning" name="decision" value="A_CORRIGER"><i class="fa-solid fa-rotate-left me-1"></i>Renvoyer pour correction</button>
+                        <button class="btn btn-outline-danger" name="decision" value="REJETEE"><i class="fa-solid fa-xmark me-1"></i>Rejeter</button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Étape 3 et suivantes : Directeur Achat -->
+            <section class="card-grh card-corps mb-3" th:if="${achat.directeurAchat and (demande.estStatut('APPROUVEE') or demande.estStatut('EN_TRAITEMENT_ACHAT'))}">
+                <h2 class="h6 fw-bold">Service achat</h2>
+                <div class="d-grid gap-2">
+                    <a class="btn btn-primary" th:if="${demande.estStatut('APPROUVEE')}" th:href="@{/achat/stock/demandes/{id}(id=${demande.id})}"><i class="fa-solid fa-boxes-stacked me-1"></i>Contrôler le stock</a>
+                    <a class="btn btn-primary" th:if="${demande.estStatut('EN_TRAITEMENT_ACHAT') and demande.quantiteTotaleAAcheter.signum() > 0}" th:href="@{/achat/consultations/nouvelle(daId=${demande.id})}"><i class="fa-solid fa-scale-balanced me-1"></i>Consulter les fournisseurs</a>
+                    <form th:if="${demande.estStatut('EN_TRAITEMENT_ACHAT')}" method="post" th:action="@{/achat/demandes/{id}/cloturer(id=${demande.id})}" data-confirm="Clôturer manuellement ce dossier d’achat ?">
+                        <input class="form-control form-control-sm mb-2" name="motif" placeholder="Motif de clôture">
+                        <button class="btn btn-outline-secondary w-100" type="submit">Clôturer la DA</button>
+                    </form>
+                </div>
+            </section>
+
+            <section class="card-grh card-corps mb-3" th:if="${!#lists.isEmpty(validations)}">
+                <h2 class="h6 fw-bold">Décisions de validation</h2>
+                <div class="small mb-2" th:each="v : ${validations}">
+                    <span th:replace="~{achat/commun :: badge(${v.decision.code})}"></span>
+                    <span th:text="${v.validateur.email}"></span> · <span class="text-muted" th:text="${@fmt.d(v.dateDecision)}"></span>
+                    <div class="text-muted" th:if="${v.commentaire != null}" th:text="${v.commentaire}"></div>
+                </div>
+            </section>
+            <a class="btn btn-light border" th:href="@{/achat/demandes}">Retour à la liste</a>
+        </div>
+    </div>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

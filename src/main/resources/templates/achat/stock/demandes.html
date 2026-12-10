@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Contrôle du stock')}"></head>
+<body>
+<header th:replace="~{header :: nav}"></header>
+<main class="container-xl py-4">
+    <div th:replace="~{achat/commun :: entete('fa-boxes-stacked', 'DA approuvées : contrôle du stock', 'Étape 3 : le stock libre sert d’abord le besoin, seul le manque est acheté.')}"></div>
+    <div th:replace="~{fragments :: messages}"></div>
+    <div th:replace="~{achat/demandes/tableau :: tableau(${demandes})}"></div>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

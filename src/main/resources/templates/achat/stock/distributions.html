@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Distributions internes')}"></head>
+<body>
+<header th:replace="~{header :: nav}"></header>
+<main class="container-xl py-4">
+    <div th:replace="~{achat/commun :: entete('fa-dolly', 'Sorties de stock vers les départements', 'Le magasinier remet au département les quantités servies par le stock puis les quantités reçues des fournisseurs.')}"></div>
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <section class="card-grh overflow-hidden">
+        <div class="table-responsive" th:if="${!#lists.isEmpty(lignes)}">
+            <table class="table table-grh mb-0">
+                <thead><tr><th>DA</th><th>Département</th><th>Article</th><th class="text-end">Demandée</th><th class="text-end">Déjà remise</th><th class="text-end">À servir</th><th class="text-end">Stock disponible</th><th style="width: 230px">Sortie</th></tr></thead>
+                <tbody>
+                <tr th:each="l : ${lignes}">
+                    <td><a class="fw-semibold" th:href="@{/achat/demandes/{id}(id=${l.ligne.demande.id})}" th:text="${l.ligne.demande.numero}"></a></td>
+                    <td th:text="${l.ligne.demande.departement.nomDept}"></td>
+                    <td th:text="${l.ligne.article.designation}"></td>
+                    <td class="text-end" th:text="${@fmt.q(l.ligne.quantiteDemandee)}"></td>
+                    <td class="text-end" th:text="${@fmt.q(l.dejaDistribue)}"></td>
+                    <td class="text-end fw-semibold" th:text="${@fmt.q(l.aServir)}"></td>
+                    <td class="text-end" th:text="${@fmt.q(l.stockDisponible)}"></td>
+                    <td>
+                        <form th:if="${achat.magasinier and l.distribuable.signum() > 0}" class="d-flex gap-1" method="post" th:action="@{/achat/stock/distributions/{id}(id=${l.ligne.id})}">
+                            <input class="form-control form-control-sm text-end" type="number" name="quantite" min="0.001" step="0.001" th:value="${l.distribuable}" th:attr="max=${l.distribuable}" required>
+                            <button class="btn btn-sm btn-primary text-nowrap" type="submit"><i class="fa-solid fa-dolly me-1"></i>Remettre</button>
+                        </form>
+                        <small class="text-muted" th:if="${l.distribuable.signum() <= 0}">En attente de réception</small>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="etat-vide" th:if="${#lists.isEmpty(lignes)}"><i class="fa-solid fa-circle-check"></i><p class="fw-semibold text-body mb-0">Aucune sortie en attente.</p></div>
+    </section>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

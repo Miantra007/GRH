@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('État du stock')}"></head>
+<body>
+<header th:replace="~{header :: nav}"></header>
+<main class="container-xl py-4">
+    <div th:replace="~{achat/commun :: entete('fa-warehouse', 'État du stock', 'Calculé à partir des mouvements de stock. Le stock en quarantaine n’est jamais utilisable.')}"></div>
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <section class="card-grh overflow-hidden mb-4">
+        <div class="table-responsive">
+            <table class="table table-grh mb-0">
+                <thead><tr><th>Code</th><th>Article</th><th class="text-end">Disponible</th><th class="text-end">Réservé (DA en cours)</th><th class="text-end">Libre</th><th class="text-end">Quarantaine</th></tr></thead>
+                <tbody>
+                <tr th:each="e : ${etat}">
+                    <td class="small text-muted" th:text="${e.article.code}"></td>
+                    <td class="fw-semibold" th:text="${e.article.designation}"></td>
+                    <td class="text-end" th:text="${@fmt.q(e.disponible)}"></td>
+                    <td class="text-end" th:text="${@fmt.q(e.reserve)}"></td>
+                    <td class="text-end fw-bold" th:text="${@fmt.q(e.libre)}"></td>
+                    <td class="text-end" th:classappend="${e.quarantaine.signum() > 0} ? 'text-danger fw-semibold'" th:text="${@fmt.q(e.quarantaine)}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card-grh card-corps mb-4" th:if="${achat.magasinier}">
+        <h2 class="h6 fw-bold">Ajustement d’inventaire (Magasinier)</h2>
+        <form class="row g-2 align-items-end" method="post" th:action="@{/achat/stock/ajustement}" data-confirm="Enregistrer cet ajustement de stock ?">
+            <div class="col-md-4"><label class="form-label small">Article</label>
+                <select class="form-select" name="articleId" required><option th:each="a : ${articles}" th:value="${a.id}" th:text="${a.designation}"></option></select></div>
+            <div class="col-md-2"><label class="form-label small">Sens</label>
+                <select class="form-select" name="sens"><option value="1">Entrée (+)</option><option value="-1">Sortie (−)</option></select></div>
+            <div class="col-md-2"><label class="form-label small">Quantité</label><input class="form-control" type="number" name="quantite" min="0.001" step="0.001" required></div>
+            <div class="col-md-3"><label class="form-label small">Motif</label><input class="form-control" name="commentaire" required></div>
+            <div class="col-md-1"><button class="btn btn-primary w-100" type="submit"><i class="fa-solid fa-check"></i></button></div>
+        </form>
+    </section>
+
+    <section class="card-grh overflow-hidden">
+        <div class="card-tete"><span class="section-icon"><i class="fa-solid fa-right-left"></i></span><h2 class="titre-section">Derniers mouvements</h2></div>
+        <div class="table-responsive">
+            <table class="table table-grh mb-0">
+                <thead><tr><th>Date</th><th>Article</th><th>Type</th><th>Stock</th><th class="text-end">Quantité</th><th>Référence</th><th>Par</th><th>Commentaire</th></tr></thead>
+                <tbody>
+                <tr th:each="m : ${mouvements}">
+                    <td class="small text-nowrap" th:text="${@fmt.d(m.dateMouvement)}"></td>
+                    <td th:text="${m.article.designation}"></td>
+                    <td class="small" th:text="${m.typeMouvement.libelle}"></td>
+                    <td><span class="badge-statut" th:classappend="${m.statutStock.code == 'QUARANTAINE'} ? 'retard' : 'valide'" th:text="${m.statutStock.libelle}"></span></td>
+                    <td class="text-end fw-semibold" th:classappend="${m.quantiteSignee.signum() < 0} ? 'text-danger' : 'text-success'" th:text="${@fmt.q(m.quantiteSignee)}"></td>
+                    <td class="small" th:text="${m.referenceType != null} ? ${m.referenceType} + ' #' + ${m.referenceId} : '—'"></td>
+                    <td class="small" th:text="${m.responsable != null ? m.responsable.email : '—'}"></td>
+                    <td class="small text-muted" th:text="${m.commentaire} ?: ''"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

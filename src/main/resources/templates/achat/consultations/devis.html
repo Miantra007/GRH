@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Saisie d’un devis')}"></head>
+<body>
+<header th:replace="~{header :: nav}"></header>
+<main class="container-xl py-4" style="max-width: 1080px">
+    <div th:replace="~{achat/commun :: entete('fa-file-signature', 'Devis de ' + ${invitation.fournisseur.email}, 'Consultation ' + ${invitation.consultation.numero} + ' — retranscription du devis reçu (le PDF original est conservé).')}"></div>
+    <div th:replace="~{fragments :: messages}"></div>
+    <form th:replace="~{achat/consultations/devis-form :: formulaire}"></form>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

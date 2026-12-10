@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${reclamation.numero})}"></head>
+<body>
+<header th:replace="~{header :: nav}"></header>
+<main class="container-xl py-4" style="max-width: 960px">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+        <div th:replace="~{achat/commun :: entete('fa-triangle-exclamation', 'Réclamation ' + ${reclamation.numero}, 'BC ' + ${reclamation.bcLigne.bonCommande.numero} + ' · BR ' + ${reclamation.brLigne.bonReception.numero})}"></div>
+        <span th:replace="~{achat/commun :: badge(${reclamation.statut.code})}"></span>
+    </div>
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <section class="card-grh card-corps mb-4">
+        <dl class="detail-grille">
+            <div th:replace="~{fragments :: ligne('Produit', ${reclamation.article.designation})}"></div>
+            <div th:replace="~{fragments :: ligne('Quantité concernée', ${@fmt.q(reclamation.quantite)})}"></div>
+            <div th:replace="~{fragments :: ligne('Type', ${reclamation.type.libelle})}"></div>
+            <div th:replace="~{fragments :: ligne('Constatée le', ${@fmt.d(reclamation.dateConstatation)})}"></div>
+            <div th:replace="~{fragments :: ligne('Solution demandée', ${reclamation.solutionDemandee.libelle})}"></div>
+        </dl>
+        <h2 class="h6 fw-bold mt-4">Description</h2>
+        <p th:text="${reclamation.description}"></p>
+        <a class="btn btn-sm btn-light border me-1" th:each="p : ${reclamation.pieces}" target="_blank"
+           th:href="@{/achat/reclamations/{id}/pieces/{p}(id=${reclamation.id},p=${p.id})}"><i class="fa-solid fa-paperclip me-1"></i><span th:text="${p.nomFichier} ?: 'pièce'"></span></a>
+    </section>
+
+    <section class="card-grh card-corps mb-4" th:if="${reclamation.estStatut('EN_ATTENTE_REPONSE')}">
+        <h2 class="h6 fw-bold">Votre réponse</h2>
+        <form method="post" th:action="@{/achat/fournisseur/reclamations/{id}(id=${reclamation.id})}">
+            <select class="form-select mb-2" name="solutionId" required><option th:each="s : ${solutions}" th:value="${s.id}" th:text="${s.libelle}"></option></select>
+            <textarea class="form-control mb-2" name="reponse" rows="3" placeholder="Votre réponse (justification obligatoire en cas de refus)" required></textarea>
+            <button class="btn btn-primary" type="submit"><i class="fa-solid fa-paper-plane me-1"></i>Envoyer</button>
+        </form>
+    </section>
+
+    <section class="card-grh card-corps mb-4" th:if="${!#lists.isEmpty(reclamation.reponses)}">
+        <h2 class="h6 fw-bold">Vos réponses</h2>
+        <div class="border rounded p-2 mb-2" th:each="rep : ${reclamation.reponses}">
+            <strong th:text="${rep.solutionProposee != null ? rep.solutionProposee.libelle : ''}"></strong>
+            <span th:replace="~{achat/commun :: badge(${rep.statutDecision.code})}"></span> <small class="text-muted" th:text="${@fmt.d(rep.dateReponse)}"></small>
+            <p class="mb-0 small" th:text="${rep.reponseFournisseur}"></p>
+        </div>
+    </section>
+    <a class="btn btn-light border" th:href="@{/achat/fournisseur/reclamations}">Retour</a>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

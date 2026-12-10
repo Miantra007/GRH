@@ -1,1 +1,78 @@
-<!DOCTYPE html><html lang="fr" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments :: head('Comparaison fournisseurs')}"></head><body><header th:replace="~{header :: nav}"></header><main class="container-xl py-4"><a th:href="@{/achat/consultations}" class="small">← Consultations</a><div class="d-flex justify-content-between align-items-start mt-2 mb-4"><div><h1 th:text="${demande.numero}"></h1><p class="text-muted mb-0">Priorité actuelle : <strong th:text="${demande.prioriteChoix != null ? demande.prioriteChoix.libelle : 'DELAI'}"></strong></p></div><a th:if="${peutSaisir}" class="btn btn-primary" th:href="@{/achat/consultations/{id}/proforma(id=${demande.id})}">Saisir un pro-forma</a></div><div th:replace="~{fragments :: messages}"></div><div class="alert alert-warning" th:if="${nbOffres < parametre.nbMinFournisseurs}">Il faut au moins <strong th:text="${parametre.nbMinFournisseurs}"></strong> fournisseurs ; <span th:text="${nbOffres}"></span> offre(s) enregistrée(s).</div><section class="card-grh p-0 overflow-hidden mb-4"><div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Fournisseur</th><th>Total</th><th>Livraison</th><th>Paiement</th><th>Écart prix</th><th>Écart livraison</th><th>Écart paiement</th><th></th></tr></thead><tbody><tr th:each="c:${comparaisons}" th:classappend="${demande.proformaPropose != null and demande.proformaPropose.id == c.proforma.id} ? 'table-success'"><td class="fw-semibold" th:text="${c.proforma.fournisseur.nom}"></td><td th:text="${#numbers.formatDecimal(c.total,1,'WHITESPACE',2,'COMMA')+' Ar'}"></td><td th:text="${c.proforma.delaiLivraisonJours+' j'}"></td><td th:text="${c.proforma.delaiPaiementJours+' j'}"></td><td th:class="${c.alertePrix} ? 'text-danger' : ''" th:text="${c.ecartPrixPct+' %'}"></td><td th:class="${c.alerteLivraison} ? 'text-danger' : ''" th:text="${c.ecartLivraison+' j'}"></td><td th:class="${c.alertePaiement} ? 'text-danger' : ''" th:text="${c.ecartPaiement+' j'}"></td><td><span th:if="${demande.proformaPropose != null and demande.proformaPropose.id == c.proforma.id}" class="badge text-bg-success">Recommandée</span></td></tr><tr th:if="${#lists.isEmpty(comparaisons)}"><td colspan="8" class="text-center text-muted py-4">Aucun pro-forma saisi.</td></tr></tbody></table></div></section><div class="card-grh p-4" th:if="${peutPrioriserDelai or peutPrioriserMarge}"><h2 class="h5">Définir la priorité</h2><div class="d-flex gap-2"><form th:if="${peutPrioriserDelai}" method="post" th:action="@{/achat/consultations/{id}/priorite(id=${demande.id})}"><input type="hidden" name="priorite" value="DELAI"><button class="btn btn-outline-primary" type="submit">Priorité délai</button></form><form th:if="${peutPrioriserMarge}" method="post" th:action="@{/achat/consultations/{id}/priorite(id=${demande.id})}"><input type="hidden" name="priorite" value="MARGE"><button class="btn btn-outline-success" type="submit">Priorité marge</button></form></div></div></main><th:block th:replace="~{fragments :: scripts}"></th:block></body></html>
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${consultation.numero})}"></head>
+<body>
+<header th:replace="~{header :: nav}"></header>
+<main class="container-xl py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+        <div th:replace="~{achat/commun :: entete('fa-scale-balanced', 'Consultation ' + ${consultation.numero}, 'DA ' + ${consultation.demande.numero} + ' · ' + ${consultation.demande.departement.nomDept})}"></div>
+        <span th:replace="~{achat/commun :: badge(${consultation.statut.code})}"></span>
+    </div>
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <div class="alert alert-warning" th:if="${consultation.estStatut('EN_COURS') and consultation.fournisseurs.size() < nbMin}">
+        Moins de <span th:text="${nbMin}"></span> fournisseurs consultés : ajoutez-en ou justifiez-le dans le commentaire de l’analyse.
+    </div>
+
+    <section class="card-grh overflow-hidden mb-4">
+        <div class="card-tete"><span class="section-icon"><i class="fa-solid fa-users"></i></span><h2 class="titre-section">Fournisseurs consultés et devis</h2></div>
+        <div class="table-responsive">
+            <table class="table table-grh mb-0">
+                <thead><tr><th>Fournisseur</th><th>Statut</th><th>N° devis</th><th class="text-end">HT</th><th class="text-end">TVA</th><th class="text-end">Frais</th><th class="text-end">Total</th><th>Livraison</th><th>Paiement</th><th>Validité</th><th></th></tr></thead>
+                <tbody>
+                <tr th:each="cf : ${consultation.fournisseurs}" th:with="d=${cf.devis}">
+                    <td class="fw-semibold" th:text="${cf.fournisseur.email}"></td>
+                    <td><span th:replace="~{achat/commun :: badge(${cf.statut.code})}"></span></td>
+                    <td th:text="${d != null ? (d.numeroDevis ?: '—') : '—'}"></td>
+                    <td class="text-end" th:text="${d != null ? @fmt.ar(d.montantHt) : '—'}"></td>
+                    <td class="text-end" th:text="${d != null ? @fmt.ar(d.montantTva) : '—'}"></td>
+                    <td class="text-end" th:text="${d != null ? @fmt.ar(d.fraisLivraison) : '—'}"></td>
+                    <td class="text-end fw-bold" th:text="${d != null ? @fmt.ar(d.montantTotal) : '—'}"></td>
+                    <td th:text="${d != null ? d.delaiLivraisonJours + ' j' : '—'}"></td>
+                    <td th:text="${d != null ? d.delaiPaiementJours + ' j' : '—'}"></td>
+                    <td class="small" th:text="${d != null ? @fmt.d(d.dateValidite) : '—'}"></td>
+                    <td class="text-end text-nowrap">
+                        <a th:if="${d != null}" class="btn btn-sm btn-light border" target="_blank" th:href="@{/achat/devis/{id}/pdf(id=${d.id})}"><i class="fa-solid fa-file-pdf"></i> PDF</a>
+                        <th:block th:if="${peutGerer and d == null and analyse == null and !cf.estStatut('REFUSE')}">
+                            <a class="btn btn-sm btn-primary" th:href="@{/achat/consultations/{id}/devis/{cf}(id=${consultation.id},cf=${cf.id})}">Saisir le devis reçu</a>
+                            <form class="d-inline" method="post" th:action="@{/achat/consultations/{id}/fournisseurs/{cf}/statut(id=${consultation.id},cf=${cf.id})}" th:if="${cf.estStatut('INVITE')}">
+                                <input type="hidden" name="statut" value="SANS_REPONSE">
+                                <button class="btn btn-sm btn-outline-secondary" type="submit" title="Marquer sans réponse">Sans réponse</button>
+                            </form>
+                        </th:block>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="card-corps border-top" th:if="${peutGerer and analyse == null and !#lists.isEmpty(autresFournisseurs)}">
+            <form class="d-flex gap-2" method="post" th:action="@{/achat/consultations/{id}/fournisseurs(id=${consultation.id})}">
+                <select class="form-select" name="fournisseurId" style="max-width: 360px"><option th:each="f : ${autresFournisseurs}" th:value="${f.id}" th:text="${f.email}"></option></select>
+                <button class="btn btn-outline-primary" type="submit"><i class="fa-solid fa-user-plus me-1"></i>Inviter</button>
+            </form>
+        </div>
+    </section>
+
+    <section class="card-grh card-corps mb-4" th:if="${peutGerer and analyse == null}">
+        <h2 class="h6 fw-bold">Analyse comparative et transmission à la DG</h2>
+        <p class="small text-muted">Calcule les écarts, contrôle les seuils en vigueur et le score multicritère, puis fige le résultat pour audit. Les devis ne sont plus modifiables ensuite.</p>
+        <form method="post" th:action="@{/achat/consultations/{id}/analyse(id=${consultation.id})}" data-confirm="Calculer l’analyse et la transmettre à la Direction générale ?">
+            <textarea class="form-control mb-2" name="commentaire" rows="2" placeholder="Commentaire / justification (obligatoire si moins de 3 offres)"></textarea>
+            <button class="btn btn-primary" type="submit" th:disabled="${consultation.nombreDevis == 0}"><i class="fa-solid fa-calculator me-1"></i>Analyser et transmettre</button>
+        </form>
+    </section>
+
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <a class="btn btn-primary" th:if="${analyse != null}" th:href="@{/achat/consultations/{id}/comparatif(id=${consultation.id})}"><i class="fa-solid fa-table me-1"></i>Tableau comparatif</a>
+        <form th:if="${achat.directeurAchat and devisRetenu != null and #lists.isEmpty(commandes.?[!estStatut('ANNULE')])}" method="post" th:action="@{/achat/commandes/depuis-consultation/{id}(id=${consultation.id})}">
+            <button class="btn btn-success" type="submit"><i class="fa-solid fa-file-circle-plus me-1"></i>Préparer le bon de commande</button>
+        </form>
+        <a class="btn btn-light border" th:each="b : ${commandes}" th:href="@{/achat/commandes/{id}(id=${b.id})}" th:text="'BC ' + ${b.numero}"></a>
+        <a class="btn btn-light border" th:href="@{/achat/demandes/{id}(id=${consultation.demande.id})}">Voir la DA</a>
+    </div>
+
+    <div th:replace="~{achat/commun :: historique(${historique})}"></div>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

@@ -10,8 +10,11 @@ import java.util.Optional;
 @Repository
 public interface DepartementRepository extends JpaRepository<Departement, Integer> {
 
-    /** Le département qui porte la fonction achat (un seul, garanti par un index unique). */
-    Optional<Departement> findFirstByEstServiceAchatTrue();
+    /** Le département qui porte la fonction achat (nommé « Achat »). */
+    Optional<Departement> findFirstByNomDeptIgnoreCase(String nomDept);
+
+    /** Départements gérés par ce responsable (il y crée les demandes d'achat). */
+    List<Departement> findByResponsableId(Integer responsableId);
 
     /** Départements dont ce responsable est le directeur. */
     List<Departement> findByDirecteurId(Integer directeurId);

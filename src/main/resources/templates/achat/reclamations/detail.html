@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${reclamation.numero})}"></head>
+<body>
+<header th:replace="~{header :: nav}"></header>
+<main class="container-xl py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+        <div th:replace="~{achat/commun :: entete('fa-triangle-exclamation', 'Réclamation ' + ${reclamation.numero}, ${reclamation.fournisseur.email})}"></div>
+        <span th:replace="~{achat/commun :: badge(${reclamation.statut.code})}"></span>
+    </div>
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <section class="card-grh card-corps mb-4">
+                <dl class="detail-grille">
+                    <div th:replace="~{fragments :: ligne('Commande / ligne', ${reclamation.bcLigne.bonCommande.numero} + ' — ' + ${reclamation.article.designation})}"></div>
+                    <div th:replace="~{fragments :: ligne('Bon de réception', ${reclamation.brLigne.bonReception.numero})}"></div>
+                    <div th:replace="~{fragments :: ligne('Quantité concernée', ${@fmt.q(reclamation.quantite)})}"></div>
+                    <div th:replace="~{fragments :: ligne('Type', ${reclamation.type.libelle})}"></div>
+                    <div th:replace="~{fragments :: ligne('Constatée le', ${@fmt.d(reclamation.dateConstatation)})}"></div>
+                    <div th:replace="~{fragments :: ligne('Solution demandée', ${reclamation.solutionDemandee.libelle})}"></div>
+                    <div th:replace="~{fragments :: ligne('Créée par', ${reclamation.createur.email})}"></div>
+                    <div th:replace="~{fragments :: ligne('Envoyée le', ${@fmt.d(reclamation.dateEnvoi)})}"></div>
+                </dl>
+                <h2 class="h6 fw-bold mt-4">Description</h2>
+                <p th:text="${reclamation.description}"></p>
+                <h2 class="h6 fw-bold" th:if="${!#lists.isEmpty(reclamation.pieces)}">Pièces jointes</h2>
+                <a class="btn btn-sm btn-light border me-1 mb-1" th:each="p : ${reclamation.pieces}" target="_blank"
+                   th:href="@{/achat/reclamations/{id}/pieces/{p}(id=${reclamation.id},p=${p.id})}"><i class="fa-solid fa-paperclip me-1"></i><span th:text="${p.nomFichier} ?: 'pièce'"></span></a>
+            </section>
+
+            <section class="card-grh card-corps mb-4">
+                <h2 class="h6 fw-bold">Réponses du fournisseur</h2>
+                <p class="small text-muted mb-0" th:if="${#lists.isEmpty(reclamation.reponses)}">Pas encore de réponse.</p>
+                <div class="border rounded p-2 mb-2" th:each="rep : ${reclamation.reponses}">
+                    <div class="d-flex justify-content-between"><strong th:text="${rep.solutionProposee != null ? rep.solutionProposee.libelle : 'Réponse'}"></strong>
+                        <span><span th:replace="~{achat/commun :: badge(${rep.statutDecision.code})}"></span> <small class="text-muted" th:text="${@fmt.d(rep.dateReponse)}"></small></span></div>
+                    <p class="mb-0 small" th:text="${rep.reponseFournisseur}"></p>
+                </div>
+            </section>
+            <div th:replace="~{achat/commun :: historique(${historique})}"></div>
+        </div>
+
+        <div class="col-lg-4">
+            <section class="card-grh card-corps mb-3" th:if="${achat.directeurAchat}">
+                <h2 class="h6 fw-bold">Directeur Achat</h2>
+                <div class="d-grid gap-2">
+                    <form th:if="${reclamation.estStatut('BROUILLON')}" method="post" th:action="@{/achat/reclamations/{id}/envoyer(id=${reclamation.id})}" data-confirm="Envoyer la réclamation au fournisseur ?">
+                        <button class="btn btn-primary w-100" type="submit"><i class="fa-solid fa-paper-plane me-1"></i>Vérifiée : envoyer au fournisseur</button>
+                    </form>
+                    <form th:if="${reclamation.derniereReponse != null and reclamation.derniereReponse.statutDecision.code == 'PROPOSEE'}" method="post" th:action="@{/achat/reclamations/{id}/reponse(id=${reclamation.id})}">
+                        <textarea class="form-control form-control-sm mb-2" name="commentaire" rows="2" placeholder="Commentaire (obligatoire pour contester)"></textarea>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-success flex-fill" name="accepter" value="true">Accepter la proposition</button>
+                            <button class="btn btn-outline-danger flex-fill" name="accepter" value="false">Contester</button>
+                        </div>
+                    </form>
+                    <a class="btn btn-outline-secondary" th:if="${!reclamation.estStatut('BROUILLON') and !reclamation.estStatut('ANNULEE') and !reclamation.estStatut('RESOLUE')}"
+                       th:href="@{/achat/retours/nouveau(reclamationId=${reclamation.id})}"><i class="fa-solid fa-truck-arrow-right me-1"></i>Préparer le bon de retour</a>
+                    <form th:if="${reclamation.estStatut('ACCEPTEE') or reclamation.estStatut('REFUSEE') or reclamation.estStatut('REMPLACEMENT_EN_ATTENTE')}" method="post"
+                          th:action="@{/achat/reclamations/{id}/resoudre(id=${reclamation.id})}" data-confirm="Clôturer la réclamation comme résolue ?">
+                        <input class="form-control form-control-sm mb-2" name="commentaire" placeholder="Comment a-t-elle été résolue ?" required>
+                        <button class="btn btn-outline-success w-100" type="submit">Clôturer (résolue)</button>
+                    </form>
+                </div>
+                <p class="small text-muted mt-2 mb-0" th:if="${reclamation.estStatut('REMPLACEMENT_EN_ATTENTE')}">Le magasinier enregistre la livraison de remplacement depuis la page de réception de la commande : la réclamation passera alors à « résolue ».</p>
+                <p class="small text-muted mt-2 mb-0" th:if="${reclamation.estStatut('ACCEPTEE')}">Avoir / remboursement : la Finance enregistre l’avoir du fournisseur sur la facture en le liant à cette réclamation.</p>
+            </section>
+            <section class="card-grh card-corps mb-3" th:if="${reclamation.estStatut('BROUILLON') and (achat.directeurAchat or reclamation.createur.id == achat.id)}">
+                <form method="post" th:action="@{/achat/reclamations/{id}/annuler(id=${reclamation.id})}" data-confirm="Annuler la réclamation ? Les articles sortent de quarantaine et redeviennent disponibles." data-confirm-style="btn-danger">
+                    <input class="form-control form-control-sm mb-2" name="motif" placeholder="Motif (ex. articles finalement conformes)" required>
+                    <button class="btn btn-outline-danger w-100" type="submit">Annuler la réclamation</button>
+                </form>
+            </section>
+            <a class="btn btn-light border" th:href="@{/achat/reclamations}">Retour à la liste</a>
+        </div>
+    </div>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Surplus')}"></head>
+<body>
+<header th:replace="~{header :: nav}"></header>
+<main class="container-xl py-4">
+    <div th:replace="~{achat/commun :: entete('fa-layer-group', 'Surplus livrés', 'Étape 9 : quantité livrée au-delà du RLA, en quarantaine jusqu’à la décision du Directeur Achat (accepté → stock, refusé → bon de retour).')}"></div>
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <section class="card-grh overflow-hidden mb-4">
+        <div class="card-tete"><span class="section-icon"><i class="fa-solid fa-hourglass-half"></i></span><h2 class="titre-section">En attente de décision</h2></div>
+        <div class="table-responsive" th:if="${!#lists.isEmpty(enAttente)}">
+            <table class="table table-grh mb-0">
+                <thead><tr><th>BR</th><th>BC</th><th>Article</th><th class="text-end">Surplus</th><th>Signalé par</th><th style="width: 420px">Décision</th></tr></thead>
+                <tbody>
+                <tr th:each="s : ${enAttente}">
+                    <td><a th:href="@{/achat/receptions/{id}(id=${s.brLigne.bonReception.id})}" th:text="${s.brLigne.bonReception.numero}"></a></td>
+                    <td th:text="${s.brLigne.bcLigne.bonCommande.numero}"></td>
+                    <td th:text="${s.brLigne.article.designation}"></td>
+                    <td class="text-end fw-bold" th:text="${@fmt.q(s.quantiteSurplus)}"></td>
+                    <td class="small" th:text="${s.demandeur.email}"></td>
+                    <td>
+                        <form th:if="${achat.directeurAchat}" class="d-flex gap-1" method="post" th:action="@{/achat/surplus/{id}/decision(id=${s.id})}">
+                            <input class="form-control form-control-sm" name="motif" placeholder="Accord (prix, avenant) ou motif du refus" required>
+                            <button class="btn btn-sm btn-success" name="accepter" value="true">Accepter</button>
+                            <button class="btn btn-sm btn-outline-danger" name="accepter" value="false">Refuser</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="etat-vide" th:if="${#lists.isEmpty(enAttente)}"><p class="mb-0">Aucun surplus en attente.</p></div>
+    </section>
+
+    <section class="card-grh overflow-hidden">
+        <div class="card-tete"><span class="section-icon"><i class="fa-solid fa-list"></i></span><h2 class="titre-section">Historique des surplus</h2></div>
+        <div class="table-responsive">
+            <table class="table table-grh mb-0">
+                <thead><tr><th>BR</th><th>Article</th><th class="text-end">Quantité</th><th>Statut</th><th>Décideur</th><th>Motif</th><th>Date</th></tr></thead>
+                <tbody>
+                <tr th:each="s : ${tous}">
+                    <td th:text="${s.brLigne.bonReception.numero}"></td><td th:text="${s.brLigne.article.designation}"></td>
+                    <td class="text-end" th:text="${@fmt.q(s.quantiteSurplus)}"></td><td><span th:replace="~{achat/commun :: badge(${s.statut.code})}"></span></td>
+                    <td class="small" th:text="${s.decideur != null ? s.decideur.email : '—'}"></td><td class="small text-muted" th:text="${s.motif} ?: ''"></td>
+                    <td class="small" th:text="${@fmt.d(s.dateDecision ?: s.dateDemande)}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

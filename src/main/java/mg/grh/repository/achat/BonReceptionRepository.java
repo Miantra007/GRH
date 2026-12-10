@@ -1,10 +1,17 @@
 package mg.grh.repository.achat;
-import mg.grh.model.achat.BonReception; import org.springframework.data.jpa.repository.JpaRepository; import java.util.List;
-public interface BonReceptionRepository extends JpaRepository<BonReception,Integer> {
- List<BonReception> findAllByOrderByDateReceptionDescIdDesc();
- List<BonReception> findByBonCommandeIdOrderByIdAsc(Integer bcId);
- boolean existsByBonCommandeIdAndStatutBrLibelle(Integer bcId,String statut);
- default boolean existeReceptionValideeAvecBl(Integer bcId) {
-  return findByBonCommandeIdOrderByIdAsc(bcId).stream().anyMatch(br -> br.estValide() && br.getBonLivraison() != null);
- }
+
+import mg.grh.model.achat.*;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.math.BigDecimal;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+
+public interface BonReceptionRepository extends JpaRepository<BonReception, Long> {
+    List<BonReception> findAllByOrderByIdDesc();
+    List<BonReception> findByBonCommandeIdOrderByIdAsc(Long bcId);
+    boolean existsByBonCommandeIdAndStatutCode(Long bcId, String statut);
 }

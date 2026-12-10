@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Factures et paiements')}"></head>
+<body>
+<header th:replace="~{header :: nav}"></header>
+<main class="container-xl py-4">
+    <div th:replace="~{achat/commun :: entete('fa-receipt', 'Mes factures et paiements', 'Transmettez votre facture officielle (PDF) au service Finance en mentionnant le n° de BC ; vous suivez ici son contrôle et son règlement.')}"></div>
+    <div th:replace="~{fragments :: messages}"></div>
+    <section class="card-grh overflow-hidden mb-4">
+        <div class="table-responsive" th:if="${!#lists.isEmpty(factures)}">
+            <table class="table table-grh mb-0">
+                <thead><tr><th>Votre n°</th><th>BC</th><th>Date</th><th class="text-end">TTC</th><th class="text-end">Avoirs</th><th class="text-end">Payé</th><th class="text-end">Reste dû</th><th>Contrôle</th><th>Paiement</th><th>Motif</th></tr></thead>
+                <tbody>
+                <tr th:each="f : ${factures}" th:with="s=${situations[f.id]}">
+                    <td class="fw-semibold" th:text="${f.numeroFacture}"></td><td th:text="${f.bonCommande.numero}"></td><td class="small" th:text="${@fmt.d(f.dateFacture)}"></td>
+                    <td class="text-end" th:text="${@fmt.ar(s.montantTtc)}"></td><td class="text-end" th:text="${@fmt.ar(s.avoirsTtc)}"></td>
+                    <td class="text-end" th:text="${@fmt.ar(s.paye)}"></td><td class="text-end fw-bold" th:text="${@fmt.ar(s.reste)}"></td>
+                    <td><span th:replace="~{achat/commun :: badge(${f.statutControle.code})}"></span></td>
+                    <td><span th:replace="~{achat/commun :: badge(${s.statutPaiement})}"></span></td>
+                    <td class="small text-muted" th:text="${f.estStatut('BLOQUEE') ? f.motifBlocage : ''}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="etat-vide" th:if="${#lists.isEmpty(factures)}"><p class="mb-0">Aucune facture enregistrée.</p></div>
+    </section>
+    <section class="card-grh overflow-hidden">
+        <div class="card-tete"><span class="section-icon"><i class="fa-solid fa-money-bill-transfer"></i></span><h2 class="titre-section">Paiements reçus</h2></div>
+        <div class="table-responsive" th:if="${!#lists.isEmpty(paiements)}">
+            <table class="table table-grh mb-0">
+                <thead><tr><th>N°</th><th>Date</th><th>Mode</th><th>Référence</th><th class="text-end">Montant</th></tr></thead>
+                <tbody>
+                <tr th:each="p : ${paiements}"><td th:text="${p['numero']}"></td><td th:text="${@fmt.d(p['date_paiement'])}"></td><td th:text="${p['mode']}"></td>
+                    <td th:text="${p['reference']} ?: '—'"></td><td class="text-end fw-semibold" th:text="${@fmt.ar(p['montant'])}"></td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="etat-vide" th:if="${#lists.isEmpty(paiements)}"><p class="mb-0">Aucun paiement.</p></div>
+    </section>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

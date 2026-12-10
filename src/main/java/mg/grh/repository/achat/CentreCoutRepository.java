@@ -1,4 +1,15 @@
 package mg.grh.repository.achat;
-import mg.grh.model.achat.CentreCout;
+
+import mg.grh.model.achat.*;
 import org.springframework.data.jpa.repository.JpaRepository;
-public interface CentreCoutRepository extends JpaRepository<CentreCout, Integer> { }
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.math.BigDecimal;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+
+public interface CentreCoutRepository extends JpaRepository<CentreCout, Long> {
+    List<CentreCout> findByDepartementIdOrderByLibelleAsc(Integer departementId);
+}

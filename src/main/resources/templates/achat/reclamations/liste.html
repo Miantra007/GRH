@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Réclamations')}"></head>
+<body>
+<header th:replace="~{header :: nav}"></header>
+<main class="container-xl py-4">
+    <div th:replace="~{achat/commun :: entete('fa-triangle-exclamation', 'Réclamations fournisseurs', 'Étape 11 : défaut découvert après réception. Créez la réclamation depuis la ligne du bon de réception concernée.')}"></div>
+    <div th:replace="~{fragments :: messages}"></div>
+    <section class="card-grh overflow-hidden">
+        <div class="table-responsive" th:if="${!#lists.isEmpty(reclamations)}">
+            <table class="table table-grh mb-0">
+                <thead><tr><th>N°</th><th>BC / BR</th><th>Article</th><th class="text-end">Quantité</th><th>Type</th><th>Solution demandée</th><th>Fournisseur</th><th>Statut</th><th></th></tr></thead>
+                <tbody>
+                <tr th:each="r : ${reclamations}">
+                    <td class="fw-semibold" th:text="${r.numero}"></td>
+                    <td class="small" th:text="${r.bcLigne.bonCommande.numero} + ' / ' + ${r.brLigne.bonReception.numero}"></td>
+                    <td th:text="${r.article.designation}"></td>
+                    <td class="text-end" th:text="${@fmt.q(r.quantite)}"></td>
+                    <td class="small" th:text="${r.type.libelle}"></td>
+                    <td class="small" th:text="${r.solutionDemandee.libelle}"></td>
+                    <td class="small" th:text="${r.fournisseur.email}"></td>
+                    <td><span th:replace="~{achat/commun :: badge(${r.statut.code})}"></span></td>
+                    <td class="text-end"><a class="btn btn-sm btn-light border" th:href="@{/achat/reclamations/{id}(id=${r.id})}">Ouvrir</a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="etat-vide" th:if="${#lists.isEmpty(reclamations)}"><p class="mb-0">Aucune réclamation.</p></div>
+    </section>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

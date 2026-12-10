@@ -1,1 +1,17 @@
-<!DOCTYPE html><html lang="fr" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments :: head('Bons de commande')}"></head><body><header th:replace="~{header :: nav}"></header><main class="container-xl py-4"><div class="d-flex justify-content-between align-items-center mb-3"><div><h1 class="h2 mb-1">Bons de commande</h1><p class="text-muted mb-0">Engagements approuvés, versions et envois fournisseurs.</p></div><a class="btn btn-primary" th:if="${session.user.type == 'ACHETEUR'}" th:href="@{/achat/commandes/nouveau}">Créer un BC</a></div><div th:replace="~{fragments :: messages}"></div><div class="card-grh p-0 overflow-hidden"><div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Numéro</th><th>Demande</th><th>Fournisseur</th><th>Date</th><th>Version</th><th>Statut</th><th></th></tr></thead><tbody><tr th:each="bc:${commandes}"><td class="fw-semibold" th:text="${bc.numero}"></td><td th:text="${bc.demandeAchat.numero}"></td><td th:text="${bc.fournisseur.nom}"></td><td th:text="${bc.dateBc}"></td><td th:text="${bc.versionCourante}"></td><td><span class="badge text-bg-primary" th:text="${bc.statutBc.libelle}"></span></td><td><a class="btn btn-sm btn-outline-primary" th:href="@{/achat/commandes/{id}(id=${bc.id})}">Détails</a></td></tr><tr th:if="${#lists.isEmpty(commandes)}"><td colspan="7" class="text-center text-muted py-4">Aucun bon de commande créé.</td></tr></tbody></table></div></div></main><th:block th:replace="~{fragments :: scripts}"></th:block></body></html>
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Bons de commande')}"></head>
+<body>
+<header th:replace="~{header :: nav}"></header>
+<main class="container-xl py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+        <div th:replace="~{achat/commun :: entete('fa-file-invoice', 'Bons de commande', 'Étape 7 : le BC reprend le devis retenu par la DG ; il est envoyé au fournisseur qui le confirme.')}"></div>
+        <a class="btn btn-primary" th:if="${achat.directeurAchat and !#lists.isEmpty(aCreer)}" th:href="@{/achat/commandes/a-creer}">
+            <i class="fa-solid fa-file-circle-plus me-1"></i>BC à créer <span class="badge bg-light text-dark" th:text="${aCreer.size()}"></span></a>
+    </div>
+    <div th:replace="~{fragments :: messages}"></div>
+    <div th:replace="~{achat/commandes/tableau :: tableau(${commandes}, '/achat/commandes/')}"></div>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

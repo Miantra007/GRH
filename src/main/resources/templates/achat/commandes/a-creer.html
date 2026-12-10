@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('BC à créer')}"></head>
+<body>
+<header th:replace="~{header :: nav}"></header>
+<main class="container-xl py-4">
+    <div th:replace="~{achat/commun :: entete('fa-file-circle-plus', 'Bons de commande à créer', 'Consultations terminées avec un fournisseur retenu par la DG et sans BC actif.')}"></div>
+    <div th:replace="~{fragments :: messages}"></div>
+    <section class="card-grh overflow-hidden">
+        <div class="table-responsive" th:if="${!#lists.isEmpty(consultations)}">
+            <table class="table table-grh mb-0">
+                <thead><tr><th>Consultation</th><th>DA</th><th>Département</th><th></th></tr></thead>
+                <tbody>
+                <tr th:each="c : ${consultations}">
+                    <td><a class="fw-semibold" th:href="@{/achat/consultations/{id}(id=${c.id})}" th:text="${c.numero}"></a></td>
+                    <td th:text="${c.demande.numero}"></td><td th:text="${c.demande.departement.nomDept}"></td>
+                    <td class="text-end">
+                        <form method="post" th:action="@{/achat/commandes/depuis-consultation/{id}(id=${c.id})}">
+                            <button class="btn btn-sm btn-primary" type="submit">Préparer le BC</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="etat-vide" th:if="${#lists.isEmpty(consultations)}"><p class="mb-0">Aucun BC à créer.</p></div>
+    </section>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

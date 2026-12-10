@@ -1,1 +1,99 @@
-<!DOCTYPE html><html lang="fr" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments :: head('Détail bon de commande')}"></head><body><header th:replace="~{header :: nav}"></header><main class="container-xl py-4"><a th:href="@{/achat/commandes}" class="small">← Bons de commande</a><div class="d-flex justify-content-between align-items-center mt-2 mb-3"><div><h1 class="h2 mb-1" th:text="${commande.numero}"></h1><div class="text-muted" th:text="${commande.demandeAchat.numero+' · '+commande.fournisseur.nom}"></div></div><div class="d-flex gap-2"><a class="btn btn-outline-primary" th:if="${peutAcheter and commande.versionCourante > 0 and commande.statutBc.libelle == 'ENVOYE'}" th:href="@{/achat/commandes/{id}/avenant(id=${commande.id})}">Créer un avenant</a><form th:if="${peutAcheter and commande.statutBc.libelle == 'APPROUVE'}" method="post" th:action="@{/achat/commandes/{id}/envoyer(id=${commande.id})}"><button class="btn btn-primary">Envoyer au fournisseur</button></form></div></div><div th:replace="~{fragments :: messages}"></div><div class="row g-3 mb-4"><div class="col-md-3"><div class="card-grh p-3"><small class="text-muted">Statut</small><div class="fw-semibold" th:text="${commande.statutBc.libelle}"></div></div></div><div class="col-md-3"><div class="card-grh p-3"><small class="text-muted">Version approuvée</small><div class="fw-semibold" th:text="${commande.versionCourante}"></div></div></div><div class="col-md-3"><div class="card-grh p-3"><small class="text-muted">Délai livraison</small><div class="fw-semibold" th:text="${commande.delaiLivraisonJours+' jours'}"></div></div></div><div class="col-md-3"><div class="card-grh p-3"><small class="text-muted">Délai paiement</small><div class="fw-semibold" th:text="${commande.delaiPaiementJours+' jours'}"></div></div></div></div><section class="card-grh p-4"><h2 class="h5">Versions du bon de commande</h2><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Version</th><th>Date</th><th>Auteur</th><th>Motif avenant</th><th>État</th><th></th></tr></thead><tbody><tr th:each="v:${versions}"><td th:text="${'v'+v.noVersion}"></td><td th:text="${v.dateCreation}"></td><td th:text="${v.createur.email}"></td><td th:text="${v.motifAvenant}"></td><td th:text="${v.statut.libelle}"></td><td><a class="btn btn-sm btn-outline-primary" th:href="@{/achat/commandes/version/{id}(id=${v.id})}">Consulter</a></td></tr></tbody></table></div><p class="small text-muted mb-0">Le bon de commande constitue un engagement. Le stock n’est mis à jour que lors de la validation d’une réception.</p></section></main><th:block th:replace="~{fragments :: scripts}"></th:block></body></html>
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${bc.numero})}"></head>
+<body>
+<header th:replace="~{header :: nav}"></header>
+<main class="container-xl py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+        <div th:replace="~{achat/commun :: entete('fa-file-invoice', 'Bon de commande ' + ${bc.numero}, 'Fournisseur : ' + ${bc.fournisseur.email} + ' · DA ' + ${bc.demande.numero})}"></div>
+        <span th:replace="~{achat/commun :: badge(${bc.statut.code})}"></span>
+    </div>
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <form method="post" th:action="@{/achat/commandes/{id}(id=${bc.id})}" th:object="${formulaire}" class="card-grh overflow-hidden mb-4">
+        <div class="card-corps">
+            <div class="row g-3">
+                <div class="col-md-3"><label class="form-label">Date du BC</label><input class="form-control" th:value="${@fmt.d(bc.dateBc)}" disabled></div>
+                <div class="col-md-3"><label class="form-label">Délai de livraison (jours)</label><input class="form-control" type="number" min="0" th:field="*{delaiLivraisonJours}" th:disabled="${!peutModifier}"></div>
+                <div class="col-md-3"><label class="form-label">Délai de paiement (jours)</label><input class="form-control" type="number" min="0" th:field="*{delaiPaiementJours}" th:disabled="${!peutModifier}"></div>
+                <div class="col-md-3"><label class="form-label">Devis d’origine</label>
+                    <a class="form-control text-decoration-none" th:if="${bc.devis != null and !achat.magasinier}" target="_blank" th:href="@{/achat/devis/{id}/pdf(id=${bc.devis.id})}" th:text="${bc.devis.numeroDevis ?: 'Devis #' + bc.devis.id}"></a></div>
+                <div class="col-12"><label class="form-label">Conditions</label><textarea class="form-control" rows="2" th:field="*{conditions}" th:disabled="${!peutModifier}"></textarea></div>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-grh mb-0">
+                <thead><tr><th>Article</th><th style="width: 140px">Quantité</th><th style="width: 180px">Prix unitaire HT</th><th style="width: 110px">TVA %</th><th class="text-end">Montant HT</th><th class="text-end">TVA</th></tr></thead>
+                <tbody>
+                <tr th:each="l, s : ${bc.lignes}">
+                    <td class="fw-semibold" th:text="${l.article.designation}"></td>
+                    <td><input type="hidden" th:field="*{lignes[__${s.index}__].bcLigneId}">
+                        <input class="form-control text-end" type="number" min="0.001" step="0.001" th:field="*{lignes[__${s.index}__].quantite}" th:disabled="${!peutModifier}"></td>
+                    <td><input class="form-control text-end" type="number" min="0" step="0.01" th:field="*{lignes[__${s.index}__].prixUnitaire}" th:disabled="${!peutModifier}"></td>
+                    <td><input class="form-control text-end" type="number" min="0" step="0.01" th:field="*{lignes[__${s.index}__].tauxTva}" th:disabled="${!peutModifier}"></td>
+                    <td class="text-end" th:text="${@fmt.ar(l.montantHt)}"></td>
+                    <td class="text-end" th:text="${@fmt.ar(l.montantTva)}"></td>
+                </tr>
+                <tr class="table-light"><td colspan="4" class="text-end fw-bold">Total HT / TVA / TTC</td>
+                    <td class="text-end fw-bold" th:text="${@fmt.ar(bc.montantHt)}"></td>
+                    <td class="text-end fw-bold" th:text="${@fmt.ar(bc.montantTva)} + ' → ' + ${@fmt.ar(bc.montantTtc)} + ' Ar TTC'"></td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="card-corps border-top d-flex flex-wrap gap-2 align-items-end" th:if="${peutModifier}">
+            <div class="flex-grow-1"><label class="form-label small">Motif de l’avenant (obligatoire si le BC a déjà été envoyé au fournisseur ; toute modification est tracée)</label>
+                <input class="form-control" th:field="*{motifAvenant}"></div>
+            <button class="btn btn-outline-primary" type="submit"><i class="fa-solid fa-floppy-disk me-1"></i>Enregistrer</button>
+        </div>
+    </form>
+
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <form th:if="${peutModifier}" method="post" th:action="@{/achat/commandes/{id}/envoyer(id=${bc.id})}" data-confirm="Envoyer ce bon de commande au fournisseur ?">
+            <button class="btn btn-primary" type="submit"><i class="fa-solid fa-paper-plane me-1"></i>Envoyer au fournisseur</button>
+        </form>
+        <a class="btn btn-light border" target="_blank" th:href="@{/achat/commandes/{id}/imprimer(id=${bc.id})}"><i class="fa-solid fa-print me-1"></i>Version imprimable / PDF</a>
+        <a class="btn btn-light border" th:if="${achat.suiviGlobal and bc.estReceptionnable()}" th:href="@{/achat/receptions/commande/{id}(id=${bc.id})}"><i class="fa-solid fa-truck-ramp-box me-1"></i>Réceptions</a>
+        <a class="btn btn-light border" th:if="${achat.finance and !#lists.isEmpty(receptions)}" th:href="@{/achat/factures/nouvelle(bcId=${bc.id})}"><i class="fa-solid fa-receipt me-1"></i>Saisir une facture</a>
+        <form th:if="${achat.directeurAchat and (bc.estStatut('BROUILLON') or bc.estStatut('ENVOYE') or bc.estStatut('CONFIRME'))}" class="d-flex gap-1" method="post"
+              th:action="@{/achat/commandes/{id}/annuler(id=${bc.id})}" data-confirm="Annuler ce bon de commande ?" data-confirm-style="btn-danger">
+            <input class="form-control" name="motif" placeholder="Motif d’annulation" required>
+            <button class="btn btn-outline-danger text-nowrap" type="submit">Annuler le BC</button>
+        </form>
+    </div>
+
+    <th:block th:if="${!bc.estStatut('BROUILLON')}"><div th:replace="~{achat/commandes/etat-lignes :: etat(${etat}, ${rla})}"></div></th:block>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <section class="card-grh card-corps mb-4">
+                <h2 class="h6 fw-bold">Réponses du fournisseur</h2>
+                <p class="small text-muted mb-0" th:if="${#lists.isEmpty(confirmations)}">Aucune réponse pour l’instant.</p>
+                <div class="small mb-2" th:each="c : ${confirmations}">
+                    <span th:replace="~{achat/commun :: badge(${c.decision.code})}"></span>
+                    <span class="text-muted" th:text="${@fmt.d(c.dateReponse)}"></span>
+                    <div th:if="${c.commentaire != null}" th:text="${c.commentaire}"></div>
+                </div>
+            </section>
+            <section class="card-grh card-corps mb-4">
+                <h2 class="h6 fw-bold">Bons de réception</h2>
+                <p class="small text-muted mb-0" th:if="${#lists.isEmpty(receptions)}">Aucune réception.</p>
+                <div class="small mb-1" th:each="r : ${receptions}">
+                    <a th:href="@{/achat/receptions/{id}(id=${r.id})}" th:text="${r.numero}"></a> · <span th:text="${@fmt.d(r.dateReception)}"></span>
+                    <span th:replace="~{achat/commun :: badge(${r.statut.code})}"></span>
+                </div>
+            </section>
+            <section class="card-grh card-corps mb-4">
+                <h2 class="h6 fw-bold">Factures</h2>
+                <p class="small text-muted mb-0" th:if="${#lists.isEmpty(factures)}">Aucune facture.</p>
+                <div class="small mb-1" th:each="f : ${factures}">
+                    <a th:href="@{/achat/factures/{id}(id=${f.id})}" th:text="${f.numeroInterne}"></a> · <span th:text="${f.numeroFacture}"></span> ·
+                    <span th:text="${@fmt.ar(f.montantTtc)} + ' Ar'"></span> <span th:replace="~{achat/commun :: badge(${f.statutControle.code})}"></span>
+                </div>
+            </section>
+        </div>
+        <div class="col-lg-6"><div th:replace="~{achat/commun :: historique(${historique})}"></div></div>
+    </div>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

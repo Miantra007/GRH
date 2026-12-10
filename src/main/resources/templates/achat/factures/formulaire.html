@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Saisie d’une facture')}"></head>
+<body>
+<header th:replace="~{header :: nav}"></header>
+<main class="container-xl py-4">
+    <div th:replace="~{achat/commun :: entete('fa-receipt', 'Facture fournisseur — BC ' + ${bc.numero}, 'Recopiez la facture officielle telle qu’émise par ' + ${bc.fournisseur.email} + ' et joignez le PDF original. L’application ne fabrique pas la facture.')}"></div>
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <form method="post" enctype="multipart/form-data" th:action="@{/achat/factures}" th:object="${formulaire}" class="card-grh overflow-hidden">
+        <input type="hidden" th:field="*{bcId}">
+        <div class="card-corps">
+            <div class="row g-3">
+                <div class="col-md-3"><label class="form-label">N° de facture du fournisseur</label><input class="form-control" th:field="*{numeroFacture}" required></div>
+                <div class="col-md-3"><label class="form-label">Date de facture</label><input class="form-control" type="date" th:field="*{dateFacture}" required></div>
+                <div class="col-md-3"><label class="form-label">Échéance</label><input class="form-control" type="date" th:field="*{dateEcheance}"></div>
+                <div class="col-md-3"><label class="form-label">PDF original</label><input class="form-control" type="file" name="pdf" accept="application/pdf" required></div>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-grh mb-0">
+                <thead><tr><th>Article</th><th class="text-end">Commandée</th><th class="text-end">PU BC</th><th class="text-end">TVA BC</th><th class="text-end">Conforme non facturée</th>
+                    <th style="width: 140px">Qté facturée</th><th style="width: 170px">PU facturé HT</th><th style="width: 110px">TVA %</th></tr></thead>
+                <tbody>
+                <tr th:each="l, s : ${bc.lignes}">
+                    <td class="fw-semibold" th:text="${l.article.designation}"></td>
+                    <td class="text-end" th:text="${@fmt.q(l.quantite)}"></td>
+                    <td class="text-end" th:text="${@fmt.ar(l.prixUnitaire)}"></td>
+                    <td class="text-end" th:text="${@fmt.q(l.tauxTva)}"></td>
+                    <td class="text-end fw-semibold" th:text="${@fmt.q(facturables[l.id])}"></td>
+                    <td><input type="hidden" th:field="*{lignes[__${s.index}__].bcLigneId}">
+                        <input class="form-control text-end" type="number" min="0" step="0.001" th:field="*{lignes[__${s.index}__].quantiteFacturee}"></td>
+                    <td><input class="form-control text-end" type="number" min="0" step="0.01" th:field="*{lignes[__${s.index}__].prixUnitaire}"></td>
+                    <td><input class="form-control text-end" type="number" min="0" step="0.01" th:field="*{lignes[__${s.index}__].tauxTva}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="card-corps border-top">
+            <p class="small text-muted">Saisissez les quantités et prix <strong>figurant sur la facture</strong> (pas ceux attendus). Le rapprochement BC + BR + facture + avoirs est fait automatiquement :
+                un écart de quantité, de prix ou de TVA bloque la facture (paiement possible uniquement sur la partie non contestée).</p>
+            <div class="d-flex gap-2">
+                <a class="btn btn-light border" th:href="@{/achat/factures}">Retour</a>
+                <button class="btn btn-primary" type="submit"><i class="fa-solid fa-floppy-disk me-1"></i>Enregistrer et rapprocher</button>
+            </div>
+        </div>
+    </form>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

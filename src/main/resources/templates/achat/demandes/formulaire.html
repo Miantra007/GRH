@@ -1,38 +1,104 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments :: head(${demandeId != null} ? 'Modifier une DA' : 'Nouvelle demande d’achat')}"></head>
+<head th:replace="~{fragments :: head('Demande d’achat')}"></head>
 <body>
 <header th:replace="~{header :: nav}"></header>
-<main class="container-xl py-4">
-    <div class="page-header mb-4"><h1 th:text="${demandeId != null} ? 'Modifier le brouillon' : 'Nouvelle demande d’achat'">Nouvelle demande d’achat</h1>
-        <p class="text-muted mb-0">Enregistrez le besoin puis soumettez-le lorsque les validations nécessaires sont obtenues.</p></div>
+<main class="container-xl py-4" style="max-width: 1080px">
+    <th:block th:with="titre=${demande == null ? 'Nouvelle demande d’achat' : 'Modifier ' + demande.numero}">
+        <div th:replace="~{achat/commun :: entete('fa-cart-plus', ${titre}, 'Le prix n’est pas demandé : il sera fixé par les devis fournisseurs.')}"></div>
+    </th:block>
     <div th:replace="~{fragments :: messages}"></div>
-    <form method="post" class="card-grh p-4" th:object="${formulaire}"
-          th:action="${demandeId != null} ? @{/achat/demandes/{id}(id=${demandeId})} : @{/achat/demandes}">
+
+    <form method="post" th:action="${demande == null} ? @{/achat/demandes} : @{/achat/demandes/{id}(id=${demande.id})}" th:object="${formulaire}" class="card-grh card-corps">
         <div class="row g-3 mb-4">
-            <div class="col-md-4"><label class="form-label" for="type">Type de demande</label><select id="type" class="form-select" th:field="*{typeDemandeId}" required><option value="">Sélectionner</option><option th:each="type : ${types}" th:value="${type.id}" th:text="${type.libelle}"></option></select><div class="form-text">MP : matière première ; HMP : hors matière première.</div></div>
-            <div class="col-md-4"><label class="form-label">Département demandeur</label><select class="form-select" th:field="*{departementId}" required><option value="">Sélectionner</option><option th:each="d : ${departements}" th:value="${d.id}" th:text="${d.nomDept}"></option></select></div>
-            <div class="col-md-4"><label class="form-label">Centre de coût</label><select class="form-select" th:field="*{centreCoutId}" required><option value="">Sélectionner</option><option th:each="centre : ${centres}" th:value="${centre.id}" th:text="${centre.code + ' — ' + centre.libelle}"></option></select></div>
-            <div class="col-md-4"><label class="form-label">Date souhaitée</label><input type="date" class="form-control" th:field="*{dateSouhaitee}" required></div>
-            <div class="col-md-8"><label class="form-label">Justification</label><textarea class="form-control" rows="2" th:field="*{justification}" required></textarea></div>
+            <div class="col-md-4">
+                <label class="form-label" for="departementId">Département</label>
+                <select id="departementId" class="form-select" th:field="*{departementId}" required>
+                    <option th:each="d : ${departements}" th:value="${d.id}" th:text="${d.nomDept}"></option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="centreCoutId">Centre de coût</label>
+                <select id="centreCoutId" class="form-select" th:field="*{centreCoutId}">
+                    <option value="">—</option>
+                    <option th:each="c : ${centres}" th:value="${c.id}" th:text="${c.code} + ' — ' + ${c.libelle}"></option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" for="prioriteId">Priorité</label>
+                <select id="prioriteId" class="form-select" th:field="*{prioriteId}" required>
+                    <option th:each="p : ${priorites}" th:value="${p.id}" th:text="${p.libelle}"></option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" for="dateSouhaitee">Date souhaitée</label>
+                <input id="dateSouhaitee" class="form-control" type="date" th:field="*{dateSouhaitee}">
+            </div>
+            <div class="col-12">
+                <label class="form-label" for="justification">Justification du besoin</label>
+                <textarea id="justification" class="form-control" rows="2" th:field="*{justification}" required></textarea>
+            </div>
         </div>
-        <div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h5 mb-0">Articles demandés</h2><button id="ajouter-ligne" type="button" class="btn btn-outline-primary btn-sm"><i class="fa-solid fa-plus me-1"></i>Ajouter une ligne</button></div>
+
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="h6 fw-bold mb-0">Articles demandés</h2>
+            <button class="btn btn-outline-primary btn-sm" type="button" id="ajouterLigne"><i class="fa-solid fa-plus me-1"></i>Ajouter un article</button>
+        </div>
         <div id="lignes">
-            <section class="border rounded p-3 mb-3 ligne" th:each="ligne, statut : *{lignes}">
-                <div class="row g-3"><div class="col-md-6"><label class="form-label">Article</label><select class="form-select article" th:field="*{lignes[__${statut.index}__].articleId}" required><option value="">Sélectionner</option><option th:each="article : ${articles}" th:value="${article.id}" th:attr="data-type=${article.typeDemande.id}" th:text="${article.code + ' — ' + article.designation + ' (' + article.unite.code + ')'}"></option></select></div><div class="col-md-2"><label class="form-label">Quantité</label><input type="number" min="0.001" step="0.001" class="form-control" th:field="*{lignes[__${statut.index}__].quantite}" required></div><div class="col-md-3"><label class="form-label">Commentaire</label><input class="form-control" th:field="*{lignes[__${statut.index}__].commentaire}"></div><div class="col-md-1 d-flex align-items-end"><button type="button" class="btn btn-outline-danger supprimer w-100" title="Retirer"><i class="fa-solid fa-trash"></i></button></div></div>
-            </section>
+            <div class="row g-2 align-items-end mb-2 ligne" th:each="l, s : *{lignes}">
+                <div class="col-md-5">
+                    <label class="form-label small">Article</label>
+                    <select class="form-select" th:field="*{lignes[__${s.index}__].articleId}" required>
+                        <option value="">Choisir…</option>
+                        <option th:each="a : ${articles}" th:value="${a.id}" th:text="${a.designation} + ' (' + ${a.unite} + ')'"></option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small">Quantité</label>
+                    <input class="form-control" type="number" min="0.001" step="0.001" th:field="*{lignes[__${s.index}__].quantite}" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small">Spécification (facultatif)</label>
+                    <input class="form-control" th:field="*{lignes[__${s.index}__].specification}">
+                </div>
+                <div class="col-md-1"><button class="btn btn-outline-danger w-100 retirer" type="button" title="Retirer"><i class="fa-solid fa-trash"></i></button></div>
+            </div>
         </div>
-        <div class="d-flex gap-2"><a class="btn btn-light border" th:href="${demandeId != null} ? @{/achat/demandes/{id}(id=${demandeId})} : @{/achat/demandes}">Annuler</a><button class="btn btn-primary" type="submit"><i class="fa-solid fa-floppy-disk me-1"></i>Enregistrer le brouillon</button></div>
+
+        <div class="d-flex gap-2 mt-4">
+            <a class="btn btn-light border" th:href="${demande == null} ? @{/achat/demandes} : @{/achat/demandes/{id}(id=${demande.id})}">Retour</a>
+            <button class="btn btn-outline-primary" type="submit" name="action" value="brouillon"><i class="fa-solid fa-floppy-disk me-1"></i>Enregistrer en brouillon</button>
+            <button class="btn btn-primary" type="submit" name="action" value="soumettre"><i class="fa-solid fa-paper-plane me-1"></i>Soumettre au directeur</button>
+        </div>
     </form>
 </main>
-<template id="ligne-template"><section class="border rounded p-3 mb-3 ligne"><div class="row g-3"><div class="col-md-6"><label class="form-label">Article</label><select class="form-select article" name="lignes[__index__].articleId" required><option value="">Sélectionner</option><option th:each="article : ${articles}" th:value="${article.id}" th:attr="data-type=${article.typeDemande.id}" th:text="${article.code + ' — ' + article.designation + ' (' + article.unite.code + ')'}"></option></select></div><div class="col-md-2"><label class="form-label">Quantité</label><input type="number" min="0.001" step="0.001" class="form-control" name="lignes[__index__].quantite" required></div><div class="col-md-3"><label class="form-label">Commentaire</label><input class="form-control" name="lignes[__index__].commentaire"></div><div class="col-md-1 d-flex align-items-end"><button type="button" class="btn btn-outline-danger supprimer w-100" title="Retirer"><i class="fa-solid fa-trash"></i></button></div></div></section></template>
 <th:block th:replace="~{fragments :: scripts}"></th:block>
 <script>
-const lignes = document.getElementById('lignes'), type = document.getElementById('type');
-function filtrerArticles() { const typeId = type.value; document.querySelectorAll('.article option[data-type]').forEach(o => { o.hidden = !!typeId && o.dataset.type !== typeId; if (o.hidden && o.selected) o.parentElement.value = ''; }); }
-function renumeroter() { lignes.querySelectorAll('.ligne').forEach((ligne, i) => ligne.querySelectorAll('[name]').forEach(c => c.name = c.name.replace(/lignes\[\d+]/, `lignes[${i}]`))); }
-document.getElementById('ajouter-ligne').addEventListener('click', () => { lignes.insertAdjacentHTML('beforeend', document.getElementById('ligne-template').innerHTML.replaceAll('__index__', lignes.querySelectorAll('.ligne').length)); filtrerArticles(); });
-lignes.addEventListener('click', e => { if (e.target.closest('.supprimer') && lignes.querySelectorAll('.ligne').length > 1) { e.target.closest('.ligne').remove(); renumeroter(); } });
-type.addEventListener('change', filtrerArticles); filtrerArticles();
+(function () {
+    const conteneur = document.getElementById('lignes');
+    function renumeroter() {
+        conteneur.querySelectorAll('.ligne').forEach((ligne, i) => {
+            ligne.querySelectorAll('[name]').forEach(champ => {
+                champ.name = champ.name.replace(/lignes\[\d+\]/, 'lignes[' + i + ']');
+                champ.id = champ.name.replace(/[\[\].]/g, '');
+            });
+        });
+    }
+    document.getElementById('ajouterLigne').addEventListener('click', () => {
+        const modele = conteneur.querySelector('.ligne');
+        const copie = modele.cloneNode(true);
+        copie.querySelectorAll('input').forEach(i => i.value = '');
+        copie.querySelectorAll('select').forEach(s => s.selectedIndex = 0);
+        conteneur.appendChild(copie);
+        renumeroter();
+    });
+    conteneur.addEventListener('click', e => {
+        const bouton = e.target.closest('.retirer');
+        if (!bouton || conteneur.querySelectorAll('.ligne').length === 1) return;
+        bouton.closest('.ligne').remove();
+        renumeroter();
+    });
+})();
 </script>
-</body></html>
+</body>
+</html>

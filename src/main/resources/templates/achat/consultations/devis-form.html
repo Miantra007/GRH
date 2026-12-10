@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Formulaire de devis : retranscription par le Directeur Achat ou dépôt par le fournisseur (PDF original obligatoire) -->
+<form th:fragment="formulaire" method="post" enctype="multipart/form-data" th:action="@{${action}}" th:object="${formulaire}" class="card-grh card-corps">
+    <div class="row g-3 mb-3">
+        <div class="col-md-3"><label class="form-label">N° du devis</label><input class="form-control" th:field="*{numeroDevis}"></div>
+        <div class="col-md-3"><label class="form-label">Date du devis</label><input class="form-control" type="date" th:field="*{dateDevis}" required></div>
+        <div class="col-md-3"><label class="form-label">Valable jusqu’au</label><input class="form-control" type="date" th:field="*{dateValidite}"></div>
+        <div class="col-md-3"><label class="form-label">Frais de livraison (Ar)</label><input class="form-control" type="number" min="0" step="0.01" th:field="*{fraisLivraison}"></div>
+        <div class="col-md-3"><label class="form-label">Délai de livraison (jours)</label><input class="form-control" type="number" min="0" th:field="*{delaiLivraisonJours}" required></div>
+        <div class="col-md-3"><label class="form-label">Délai de paiement (jours)</label><input class="form-control" type="number" min="0" th:field="*{delaiPaiementJours}" required></div>
+        <div class="col-md-6"><label class="form-label">PDF original du devis</label><input class="form-control" type="file" name="pdf" accept="application/pdf" required></div>
+        <div class="col-12"><label class="form-label">Conditions / garanties</label><textarea class="form-control" rows="2" th:field="*{conditions}"></textarea></div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-grh">
+            <thead><tr><th>Article</th><th class="text-end">Quantité</th><th style="width: 200px">Prix unitaire HT (Ar)</th><th style="width: 130px">TVA (%)</th></tr></thead>
+            <tbody>
+            <tr th:each="l, s : ${lignes}">
+                <td><span class="fw-semibold" th:text="${l.ligne.article.designation}"></span><small class="d-block text-muted" th:if="${l.ligne.specification != null}" th:text="${l.ligne.specification}"></small></td>
+                <td class="text-end" th:text="${@fmt.q(l.quantite)} + ' ' + ${l.ligne.article.unite}"></td>
+                <td>
+                    <input type="hidden" th:name="|lignes[${s.index}].daLigneId|" th:value="${l.ligne.id}">
+                    <input class="form-control text-end" type="number" min="0" step="0.01" th:name="|lignes[${s.index}].prixUnitaire|" required>
+                </td>
+                <td><input class="form-control text-end" type="number" min="0" step="0.01" th:name="|lignes[${s.index}].tauxTva|" value="20"></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-light border" th:href="@{${retour}}">Retour</a>
+        <button class="btn btn-primary" type="submit"><i class="fa-solid fa-floppy-disk me-1"></i>Enregistrer le devis</button>
+    </div>
+</form>
+</body>
+</html>

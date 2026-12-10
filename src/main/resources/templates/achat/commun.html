@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Badge de statut achat (code de référence -> couleur + libellé) -->
+<span th:fragment="badge(code)" class="badge-statut" th:classappend="${@fmt.classe(code)}" th:text="${@fmt.statut(code)}">Statut</span>
+
+<!-- En-tête de page achat -->
+<div th:fragment="entete(icone, titre, sousTitre)" class="page-header d-flex align-items-center gap-3 mb-4">
+    <span class="icone"><i class="fa-solid" th:classappend="${icone}"></i></span>
+    <div>
+        <p class="text-uppercase text-secondary small fw-semibold mb-1">Processus achat</p>
+        <h1 th:text="${titre}">Titre</h1>
+        <p class="small mb-0" th:if="${sousTitre != null}" th:text="${sousTitre}"></p>
+    </div>
+</div>
+
+<!-- Historique (historique_achat) -->
+<section th:fragment="historique(lignes)" class="card-grh mb-4">
+    <div class="card-tete">
+        <span class="section-icon"><i class="fa-solid fa-clock-rotate-left"></i></span>
+        <h2 class="titre-section">Historique</h2>
+    </div>
+    <div class="table-responsive" th:if="${!#lists.isEmpty(lignes)}">
+        <table class="table table-grh mb-0">
+            <thead><tr><th>Date</th><th>Action</th><th>Par</th><th>Détail</th></tr></thead>
+            <tbody>
+            <tr th:each="h : ${lignes}">
+                <td class="text-nowrap small" th:text="${@fmt.d(h['date_action'])}"></td>
+                <td class="small fw-semibold"><span class="text-muted" th:if="${h['entite'] != null}" th:text="${h['entite']} + ' · '"></span><span th:text="${h['action']}"></span></td>
+                <td class="small" th:text="${h['auteur']} ?: '—'"></td>
+                <td class="small" th:text="${h['commentaire']} ?: ''"></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="etat-vide" th:if="${#lists.isEmpty(lignes)}"><p class="mb-0">Aucune action enregistrée.</p></div>
+</section>
+</body>
+</html>

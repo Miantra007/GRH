@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Notifications achat')}"></head>
+<body>
+<header th:replace="~{header :: nav}"></header>
+<main class="container-xl py-4" style="max-width: 960px">
+    <div th:replace="~{achat/commun :: entete('fa-bell', 'Notifications achat', null)}"></div>
+    <div class="card-grh etat-vide" th:if="${#lists.isEmpty(notifications)}">
+        <i class="fa-regular fa-bell-slash"></i><p class="fw-semibold text-body mb-0">Aucune notification.</p>
+    </div>
+    <div class="card-grh card-corps mb-2" th:each="n : ${notifications}">
+        <div class="d-flex justify-content-between gap-3">
+            <div>
+                <span class="badge-statut cree me-2" th:unless="${n['lu']}">Nouveau</span>
+                <strong th:text="${n['titre']}">Titre</strong>
+                <p class="mb-1 small text-muted" th:text="${n['message']}"></p>
+                <a class="small" th:if="${n['lien_interne'] != null}" th:href="@{${n['lien_interne']}}">Ouvrir <i class="fa-solid fa-arrow-right"></i></a>
+            </div>
+            <small class="text-muted text-nowrap" th:text="${@fmt.d(n['date_creation'])}"></small>
+        </div>
+    </div>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

@@ -74,16 +74,6 @@
                     <a class="sidebar-link" th:href="@{/dg/contrats}"
                        th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/dg/contrats')} ? 'active'">
                         <i class="fa-solid fa-stamp"></i><span>Contrats</span></a>
-                    <div class="nav-section">Achats</div>
-                    <a class="sidebar-link" th:href="@{/achat/validation}"><i class="fa-solid fa-cart-shopping"></i><span>Validation des achats</span></a>
-                    <a class="sidebar-link" th:href="@{/achat/validation/parametres}"><i class="fa-solid fa-sliders"></i><span>Seuils d’approbation</span></a>
-                    <a class="sidebar-link" th:href="@{/achat/commandes}"><i class="fa-solid fa-file-invoice"></i><span>Bons de commande</span></a>
-                    <a class="sidebar-link" th:href="@{/achat/receptions}"
-                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/receptions')} ? 'active'">
-                        <i class="fa-solid fa-truck-ramp-box"></i><span>Réceptions et RAL</span></a>
-                    <a class="sidebar-link" th:href="@{/achat/factures}"
-                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/factures')} ? 'active'">
-                        <i class="fa-solid fa-receipt"></i><span>Factures fournisseurs</span></a>
                 </th:block>
 
                 <!-- ---------- Directeur ---------- -->
@@ -92,71 +82,6 @@
                     <a class="sidebar-link" th:href="@{/directeur/besoins/nouveau}"
                        th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/directeur/besoins')} ? 'active'">
                         <i class="fa-solid fa-square-plus"></i><span>Nouveau besoin</span></a>
-                    <div class="nav-section">Achats</div>
-                    <a class="sidebar-link" th:href="@{/achat/demandes}"
-                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/demandes')} ? 'active'">
-                        <i class="fa-solid fa-cart-shopping"></i><span>Demandes d’achat</span></a>
-                    <a class="sidebar-link" th:if="${estDirecteurAchat}" th:href="@{/achat/stock}"
-                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/stock')} ? 'active'">
-                        <i class="fa-solid fa-boxes-stacked"></i><span>Contrôle du stock</span></a>
-                    <a class="sidebar-link" th:href="@{/achat/validation}"><i class="fa-solid fa-clipboard-check"></i><span>Validation des achats</span></a>
-                    <a class="sidebar-link" th:href="@{/achat/consultations}"
-                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/consultations')} ? 'active'">
-                        <i class="fa-solid fa-scale-balanced"></i><span>Consultations fournisseurs</span></a>
-                    <a class="sidebar-link" th:href="@{/achat/commandes}"><i class="fa-solid fa-file-invoice"></i><span>Bons de commande</span></a>
-                </th:block>
-
-                <!-- ---------- Demandeur / Acheteur ---------- -->
-                <th:block th:if="${session.user.type == 'DEMANDEUR' or session.user.type == 'ACHETEUR'}">
-                    <div class="nav-section">Achats</div>
-                    <a class="sidebar-link" th:href="@{/achat/demandes}"
-                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/demandes')} ? 'active'">
-                        <i class="fa-solid fa-cart-shopping"></i><span>Demandes d’achat</span></a>
-                    <a class="sidebar-link" th:if="${session.user.type == 'ACHETEUR'}" th:href="@{/achat/consultations}"
-                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/consultations')} ? 'active'">
-                        <i class="fa-solid fa-scale-balanced"></i><span>Consultations</span></a>
-                    <a class="sidebar-link" th:if="${session.user.type == 'ACHETEUR'}" th:href="@{/achat/commandes}"><i class="fa-solid fa-file-invoice"></i><span>Bons de commande</span></a>
-                    <a class="sidebar-link" th:if="${session.user.type == 'ACHETEUR'}" th:href="@{/achat/receptions}"
-                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/receptions')} ? 'active'">
-                        <i class="fa-solid fa-truck-ramp-box"></i><span>Réceptions et RAL</span></a>
-                    <a class="sidebar-link" th:if="${session.user.type == 'ACHETEUR'}" th:href="@{/achat/factures}"
-                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/factures')} ? 'active'">
-                        <i class="fa-solid fa-receipt"></i><span>Factures fournisseurs</span></a>
-                    <a class="sidebar-link" th:if="${session.user.type == 'ACHETEUR'}" th:href="@{/achat/parametres-consultation}"
-                       th:classappend="${uriCourante == '/achat/parametres-consultation'} ? 'active'">
-                        <i class="fa-solid fa-sliders"></i><span>Seuils de comparaison</span></a>
-                </th:block>
-
-                <th:block th:if="${session.user.type == 'MAGASINIER'}">
-                    <div class="nav-section">Achats</div>
-                    <a class="sidebar-link" th:href="@{/achat/receptions}"
-                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/receptions')} ? 'active'">
-                        <i class="fa-solid fa-truck-ramp-box"></i><span>Réceptions et RAL</span></a>
-                </th:block>
-
-                <!-- ---------- Fournisseur (modules 2 et 4) ---------- -->
-                <th:block th:if="${session.user.type == 'FOURNISSEUR'}">
-                    <div class="nav-section">Mon espace fournisseur</div>
-                    <a class="sidebar-link" th:href="@{/achat/fournisseur/consultations}"
-                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/fournisseur/consultations')} ? 'active'">
-                        <i class="fa-solid fa-file-signature"></i><span>Consultations en cours</span></a>
-                    <a class="sidebar-link" th:href="@{/achat/fournisseur/commandes}"
-                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/fournisseur/commandes')} ? 'active'">
-                        <i class="fa-solid fa-file-invoice"></i><span>Mes bons de commande</span></a>
-                </th:block>
-
-                <!-- ---------- Comptable (module 7 : facture et rapprochement) ---------- -->
-                <th:block th:if="${session.user.type == 'COMPTABLE'}">
-                    <div class="nav-section">Achats</div>
-                    <a class="sidebar-link" th:href="@{/achat/factures}"
-                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/factures')} ? 'active'">
-                        <i class="fa-solid fa-receipt"></i><span>Factures fournisseurs</span></a>
-                    <a class="sidebar-link" th:href="@{/achat/factures/nouveau}"
-                       th:classappend="${uriCourante == '/achat/factures/nouveau'} ? 'active'">
-                        <i class="fa-solid fa-square-plus"></i><span>Enregistrer une facture</span></a>
-                    <a class="sidebar-link" th:href="@{/achat/receptions}"
-                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/receptions')} ? 'active'">
-                        <i class="fa-solid fa-truck-ramp-box"></i><span>Réceptions et RAL</span></a>
                 </th:block>
 
                 <!-- ---------- Finance ---------- -->
@@ -165,20 +90,84 @@
                     <a class="sidebar-link" th:href="@{/finance/besoins}"
                        th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/finance/besoins')} ? 'active'">
                         <i class="fa-solid fa-coins"></i><span>Besoins à valider</span></a>
+                </th:block>
+
+                <!-- ---------- Achats : menu calculé à partir du profil achat (tables role et departement) ---------- -->
+                <th:block th:if="${achat != null and !achat.fournisseur and (achat.demandeur or achat.directeurDepartement or achat.suiviGlobal)}">
                     <div class="nav-section">Achats</div>
-                    <a class="sidebar-link" th:href="@{/achat/consultations}"
+                    <a class="sidebar-link" th:href="@{/achat}"
+                       th:classappend="${uriCourante == '/achat'} ? 'active'">
+                        <i class="fa-solid fa-gauge"></i><span>Tableau de bord achat</span></a>
+                    <a class="sidebar-link" th:href="@{/achat/demandes}"
+                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/demandes') and uriCourante != '/achat/demandes/a-valider'} ? 'active'">
+                        <i class="fa-solid fa-cart-shopping"></i><span>Demandes d’achat</span></a>
+                    <a class="sidebar-link" th:if="${achat.directeurDepartement or achat.dg}" th:href="@{/achat/demandes/a-valider}"
+                       th:classappend="${uriCourante == '/achat/demandes/a-valider'} ? 'active'">
+                        <i class="fa-solid fa-clipboard-check"></i><span>DA à valider</span></a>
+                    <a class="sidebar-link" th:if="${achat.directeurAchat}" th:href="@{/achat/stock/demandes}"
+                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/stock/demandes')} ? 'active'">
+                        <i class="fa-solid fa-boxes-stacked"></i><span>Contrôle du stock</span></a>
+                    <a class="sidebar-link" th:if="${achat.suiviGlobal}" th:href="@{/achat/stock}"
+                       th:classappend="${uriCourante == '/achat/stock'} ? 'active'">
+                        <i class="fa-solid fa-warehouse"></i><span>État du stock</span></a>
+                    <a class="sidebar-link" th:if="${achat.directeurAchat or achat.magasinier}" th:href="@{/achat/stock/distributions}"
+                       th:classappend="${uriCourante == '/achat/stock/distributions'} ? 'active'">
+                        <i class="fa-solid fa-dolly"></i><span>Distributions internes</span></a>
+                    <a class="sidebar-link" th:if="${achat.directeurAchat or achat.dg or achat.finance}" th:href="@{/achat/consultations}"
                        th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/consultations')} ? 'active'">
-                        <i class="fa-solid fa-scale-balanced"></i><span>Consultations</span></a>
-                    <a class="sidebar-link" th:href="@{/achat/validation}"><i class="fa-solid fa-clipboard-check"></i><span>Confirmation budget</span></a>
-                    <a class="sidebar-link" th:href="@{/achat/factures}"
+                        <i class="fa-solid fa-scale-balanced"></i><span>Consultations / devis</span></a>
+                    <a class="sidebar-link" th:if="${achat.directeurAchat or achat.dg}" th:href="@{/achat/parametres-comparaison}"
+                       th:classappend="${uriCourante == '/achat/parametres-comparaison'} ? 'active'">
+                        <i class="fa-solid fa-sliders"></i><span>Seuils et pondérations</span></a>
+                    <a class="sidebar-link" th:if="${achat.suiviGlobal}" th:href="@{/achat/commandes}"
+                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/commandes')} ? 'active'">
+                        <i class="fa-solid fa-file-invoice"></i><span>Bons de commande</span></a>
+                    <a class="sidebar-link" th:if="${achat.suiviGlobal}" th:href="@{/achat/receptions}"
+                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/receptions')} ? 'active'">
+                        <i class="fa-solid fa-truck-ramp-box"></i><span>Réceptions et RLA</span></a>
+                    <a class="sidebar-link" th:if="${achat.directeurAchat or achat.magasinier}" th:href="@{/achat/surplus}"
+                       th:classappend="${uriCourante == '/achat/surplus'} ? 'active'">
+                        <i class="fa-solid fa-layer-group"></i><span>Surplus</span></a>
+                    <a class="sidebar-link" th:href="@{/achat/reclamations}"
+                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/reclamations')} ? 'active'">
+                        <i class="fa-solid fa-triangle-exclamation"></i><span>Réclamations</span></a>
+                    <a class="sidebar-link" th:if="${achat.suiviGlobal}" th:href="@{/achat/retours}"
+                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/retours')} ? 'active'">
+                        <i class="fa-solid fa-truck-arrow-right"></i><span>Bons de retour</span></a>
+                    <a class="sidebar-link" th:if="${achat.suiviGlobal}" th:href="@{/achat/factures}"
                        th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/factures')} ? 'active'">
                         <i class="fa-solid fa-receipt"></i><span>Factures fournisseurs</span></a>
-                    <a class="sidebar-link" th:href="@{/achat/factures/parametres}"
-                       th:classappend="${uriCourante == '/achat/factures/parametres'} ? 'active'">
-                        <i class="fa-solid fa-sliders"></i><span>Tolérances facture</span></a>
-                    <a class="sidebar-link" th:href="@{/achat/paiements}"
+                    <a class="sidebar-link" th:if="${achat.finance or achat.dg}" th:href="@{/achat/paiements}"
                        th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/paiements')} ? 'active'">
                         <i class="fa-solid fa-money-bill-transfer"></i><span>Paiements fournisseurs</span></a>
+                    <a class="sidebar-link" th:href="@{/achat/notifications}"
+                       th:classappend="${uriCourante == '/achat/notifications'} ? 'active'">
+                        <i class="fa-regular fa-bell"></i><span>Notifications achat</span>
+                        <span class="sidebar-badge" th:if="${notifsAchat != null and notifsAchat > 0}" th:text="${notifsAchat}">0</span></a>
+                </th:block>
+
+                <!-- ---------- Fournisseur : uniquement ses propres données ---------- -->
+                <th:block th:if="${session.user.type == 'FOURNISSEUR'}">
+                    <div class="nav-section">Mon espace fournisseur</div>
+                    <a class="sidebar-link" th:href="@{/achat}"
+                       th:classappend="${uriCourante == '/achat'} ? 'active'">
+                        <i class="fa-solid fa-gauge"></i><span>Tableau de bord</span></a>
+                    <a class="sidebar-link" th:href="@{/achat/fournisseur/consultations}"
+                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/fournisseur/consultations')} ? 'active'">
+                        <i class="fa-solid fa-file-signature"></i><span>Demandes de devis</span></a>
+                    <a class="sidebar-link" th:href="@{/achat/fournisseur/commandes}"
+                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/fournisseur/commandes')} ? 'active'">
+                        <i class="fa-solid fa-file-invoice"></i><span>Mes bons de commande</span></a>
+                    <a class="sidebar-link" th:href="@{/achat/fournisseur/reclamations}"
+                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/fournisseur/reclamations')} ? 'active'">
+                        <i class="fa-solid fa-triangle-exclamation"></i><span>Réclamations</span></a>
+                    <a class="sidebar-link" th:href="@{/achat/fournisseur/factures}"
+                       th:classappend="${uriCourante == '/achat/fournisseur/factures'} ? 'active'">
+                        <i class="fa-solid fa-receipt"></i><span>Factures et paiements</span></a>
+                    <a class="sidebar-link" th:href="@{/achat/notifications}"
+                       th:classappend="${uriCourante == '/achat/notifications'} ? 'active'">
+                        <i class="fa-regular fa-bell"></i><span>Notifications</span>
+                        <span class="sidebar-badge" th:if="${notifsAchat != null and notifsAchat > 0}" th:text="${notifsAchat}">0</span></a>
                 </th:block>
 
                 <!-- ---------- Candidat ---------- -->
@@ -211,6 +200,7 @@
                         <th:block th:case="'RH'">Ressources humaines</th:block>
                         <th:block th:case="'DG'">Direction générale</th:block>
                         <th:block th:case="'DIRECTEUR'">Directeur</th:block>
+                        <th:block th:case="'MANAGER'">Manager</th:block>
                         <th:block th:case="'FINANCE'">Finance</th:block>
                         <th:block th:case="'DEMANDEUR'">Demandeur</th:block>
                         <th:block th:case="'ACHETEUR'">Acheteur</th:block>
@@ -238,6 +228,7 @@
                 <th:block th:case="'RH'">Espace ressources humaines</th:block>
                 <th:block th:case="'DG'">Espace direction générale</th:block>
                 <th:block th:case="'DIRECTEUR'">Espace directeur</th:block>
+                <th:block th:case="'MANAGER'">Espace manager</th:block>
                 <th:block th:case="'FINANCE'">Espace finance</th:block>
                 <th:block th:case="'DEMANDEUR'">Espace demandes d’achat</th:block>
                 <th:block th:case="'ACHETEUR'">Espace achats</th:block>
@@ -247,6 +238,11 @@
                 <th:block th:case="*">Espace candidat</th:block>
             </div>
             <div class="topbar-actions">
+                <a class="topbar-btn position-relative" title="Notifications achat"
+                   th:if="${session.user.type != 'RH' and session.user.type != 'CANDIDAT' and achat != null}" th:href="@{/achat/notifications}">
+                    <i class="fa-solid fa-cart-shopping"></i>
+                    <span class="topbar-dot" th:if="${notifsAchat != null and notifsAchat > 0}" th:text="${notifsAchat}">0</span>
+                </a>
                 <a class="topbar-btn position-relative" title="Notifications"
                    th:if="${session.user.type == 'RH' or session.user.type == 'CANDIDAT'}"
                    th:href="${session.user.type == 'RH'} ? @{/rh/{id}/notifications(id=${session.user.id})} : @{/candidats/{id}/notifications(id=${session.user.id})}">

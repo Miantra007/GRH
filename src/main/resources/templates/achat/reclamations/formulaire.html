@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Nouvelle réclamation')}"></head>
+<body>
+<header th:replace="~{header :: nav}"></header>
+<main class="container-xl py-4" style="max-width: 960px">
+    <div th:replace="~{achat/commun :: entete('fa-triangle-exclamation', 'Créer une réclamation', 'BC ' + ${ligne.bcLigne.bonCommande.numero} + ' · BR ' + ${ligne.bonReception.numero} + ' · ' + ${ligne.article.designation})}"></div>
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <form method="post" enctype="multipart/form-data" th:action="@{/achat/reclamations}" th:object="${formulaire}" class="card-grh card-corps">
+        <input type="hidden" th:field="*{brLigneId}">
+        <dl class="detail-grille mb-4">
+            <div th:replace="~{fragments :: ligne('Commande', ${ligne.bcLigne.bonCommande.numero} + ' — ' + ${ligne.bcLigne.bonCommande.fournisseur.email})}"></div>
+            <div th:replace="~{fragments :: ligne('Réception', ${ligne.bonReception.numero} + ' du ' + ${@fmt.d(ligne.bonReception.dateReception)})}"></div>
+            <div th:replace="~{fragments :: ligne('Produit', ${ligne.article.designation})}"></div>
+            <div th:replace="~{fragments :: ligne('Acceptée sur ce BR / encore réclamable', ${@fmt.q(ligne.quantiteAcceptee)} + ' / ' + ${@fmt.q(reclamable)})}"></div>
+        </dl>
+        <div class="row g-3">
+            <div class="col-md-3"><label class="form-label">Quantité concernée</label>
+                <input class="form-control" type="number" min="0.001" step="0.001" th:field="*{quantite}" th:attr="max=${reclamable}" required></div>
+            <div class="col-md-5"><label class="form-label">Type de réclamation</label>
+                <select class="form-select" th:field="*{typeId}" required><option th:each="t : ${types}" th:value="${t.id}" th:text="${t.libelle}"></option></select></div>
+            <div class="col-md-4"><label class="form-label">Date de constatation</label><input class="form-control" type="date" th:field="*{dateConstatation}" required></div>
+            <div class="col-md-6"><label class="form-label">Solution demandée</label>
+                <select class="form-select" th:field="*{solutionId}" required><option th:each="s : ${solutions}" th:value="${s.id}" th:text="${s.libelle}"></option></select></div>
+            <div class="col-md-6"><label class="form-label">Où se trouvent les articles défectueux ?</label>
+                <select class="form-select" th:field="*{localisation}">
+                    <option value="MAGASIN">Encore au magasin (stock disponible → quarantaine)</option>
+                    <option value="DEPARTEMENT">Déjà remis au département (retour au magasin en quarantaine)</option>
+                </select></div>
+            <div class="col-12"><label class="form-label">Description détaillée</label><textarea class="form-control" rows="3" th:field="*{description}" required></textarea></div>
+            <div class="col-12"><label class="form-label">Photos, vidéo ou rapport de test (PDF, JPEG, PNG, MP4 — 10 Mo max. chacun)</label>
+                <input class="form-control" type="file" name="pieces" multiple accept="application/pdf,image/jpeg,image/png,video/mp4"></div>
+        </div>
+        <p class="small text-muted mt-3">Les articles concernés sont isolés en quarantaine dès l’enregistrement : ils ne sont plus utilisables. Le Directeur Achat vérifie puis envoie la réclamation au fournisseur.</p>
+        <div class="d-flex gap-2">
+            <a class="btn btn-light border" th:href="@{/achat/receptions/{id}(id=${ligne.bonReception.id})}">Retour</a>
+            <button class="btn btn-danger" type="submit"><i class="fa-solid fa-triangle-exclamation me-1"></i>Enregistrer la réclamation</button>
+        </div>
+    </form>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

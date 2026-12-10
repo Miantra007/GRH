@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Bons de retour')}"></head>
+<body>
+<header th:replace="~{header :: nav}"></header>
+<main class="container-xl py-4">
+    <div th:replace="~{achat/commun :: entete('fa-truck-arrow-right', 'Bons de retour fournisseur', 'Étape 12 : autorisé par le Directeur Achat, sortie physique par le Magasinier.')}"></div>
+    <div th:replace="~{fragments :: messages}"></div>
+    <section class="card-grh overflow-hidden">
+        <div class="table-responsive" th:if="${!#lists.isEmpty(retours)}">
+            <table class="table table-grh mb-0">
+                <thead><tr><th>N°</th><th>BC</th><th>Fournisseur</th><th>Réclamation</th><th>Articles</th><th>Date</th><th>Statut</th><th></th></tr></thead>
+                <tbody>
+                <tr th:each="r : ${retours}">
+                    <td class="fw-semibold" th:text="${r.numero}"></td>
+                    <td th:text="${r.bonCommande.numero}"></td>
+                    <td class="small" th:text="${r.fournisseur.email}"></td>
+                    <td th:text="${r.reclamation != null ? r.reclamation.numero : '—'}"></td>
+                    <td class="small"><span th:each="l : ${r.lignes}" th:text="${@fmt.q(l.quantite)} + ' ' + ${l.article.designation} + ' (' + ${l.motif.libelle} + ') '"></span></td>
+                    <td class="small" th:text="${@fmt.d(r.dateRetour)}"></td>
+                    <td><span th:replace="~{achat/commun :: badge(${r.statut.code})}"></span></td>
+                    <td class="text-end"><a class="btn btn-sm btn-light border" th:href="@{/achat/retours/{id}(id=${r.id})}">Ouvrir</a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="etat-vide" th:if="${#lists.isEmpty(retours)}"><p class="mb-0">Aucun bon de retour.</p></div>
+    </section>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

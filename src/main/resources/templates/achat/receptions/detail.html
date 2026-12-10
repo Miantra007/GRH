@@ -1,93 +1,79 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments :: head('Bon de réception')}"></head>
+<head th:replace="~{fragments :: head(${br.numero})}"></head>
 <body>
 <header th:replace="~{header :: nav}"></header>
 <main class="container-xl py-4">
-    <a th:href="@{/achat/receptions/commande/{id}(id=${commande.id})}" class="small">← Reste à livrer du BC</a>
-    <div class="d-flex justify-content-between align-items-start mt-2 mb-3">
-        <div>
-            <h1 class="h2 mb-1" th:text="${'Réception '+reception.numero}"></h1>
-            <p class="text-muted mb-0">
-                <span th:text="${commande.numero}"></span> · <span th:text="${commande.fournisseur.nom}"></span> ·
-                BL <span th:text="${reception.bonLivraison != null} ? ${reception.bonLivraison.numeroBlFournisseur} : '—'"></span>
-            </p>
-        </div>
-        <span class="badge fs-6"
-              th:classappend="${reception.statutBr.libelle == 'VALIDE'} ? 'text-bg-success' : (${reception.statutBr.libelle == 'ANNULE'} ? 'text-bg-secondary' : 'text-bg-warning')"
-              th:text="${reception.statutBr.libelle}"></span>
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+        <div th:replace="~{achat/commun :: entete('fa-clipboard-list', 'Bon de réception ' + ${br.numero}, 'BC ' + ${br.bonCommande.numero} + ' · ' + ${br.bonCommande.fournisseur.email})}"></div>
+        <span th:replace="~{achat/commun :: badge(${br.statut.code})}"></span>
     </div>
     <div th:replace="~{fragments :: messages}"></div>
 
-    <div class="card-grh p-4 mb-4">
-        <div class="row g-3 small">
-            <div class="col-md-3"><span class="text-muted d-block">Date de réception</span><strong th:text="${reception.dateReception}"></strong></div>
-            <div class="col-md-3"><span class="text-muted d-block">Magasinier</span><strong th:text="${reception.magasinier.email}"></strong></div>
-            <div class="col-md-3"><span class="text-muted d-block">Livreur</span>
-                <strong th:text="${reception.bonLivraison != null and reception.bonLivraison.nomLivreur != null} ? ${reception.bonLivraison.nomLivreur} : '—'"></strong></div>
-            <div class="col-md-3"><span class="text-muted d-block">Validée le</span>
-                <strong th:text="${reception.dateValidation} ?: '—'"></strong></div>
-        </div>
-    </div>
+    <div class="alert alert-info" th:if="${remplacement != null}">Réception de remplacement pour la réclamation
+        <a th:href="@{/achat/reclamations/{id}(id=${remplacement.id})}" th:text="${remplacement.numero}"></a>.</div>
 
-    <div class="card-grh p-0 overflow-hidden mb-4">
-        <div class="p-3 border-bottom"><h2 class="h5 mb-0">Lignes réceptionnées</h2></div>
+    <section class="card-grh card-corps mb-4" th:if="${br.bonLivraison != null}">
+        <dl class="detail-grille">
+            <div th:replace="~{fragments :: ligne('BL fournisseur', ${br.bonLivraison.numeroBlFournisseur})}"></div>
+            <div th:replace="~{fragments :: ligne('Livré le', ${@fmt.d(br.bonLivraison.dateLivraison)})}"></div>
+            <div th:replace="~{fragments :: ligne('Livreur', ${br.bonLivraison.nomLivreur})}"></div>
+            <div th:replace="~{fragments :: ligne('Réceptionné par', ${br.magasinier.email})}"></div>
+            <div th:replace="~{fragments :: ligne('Validé le', ${@fmt.d(br.dateValidation)})}"></div>
+        </dl>
+        <a class="btn btn-sm btn-light border mt-3" th:if="${br.bonLivraison.fichierBl != null and achat.suiviGlobal}" target="_blank" th:href="@{/achat/receptions/{id}/bl(id=${br.id})}"><i class="fa-solid fa-file me-1"></i>BL scanné</a>
+    </section>
+
+    <section class="card-grh overflow-hidden mb-4">
         <div class="table-responsive">
-            <table class="table align-middle mb-0">
-                <thead><tr><th>Article</th><th class="text-end">Reçu</th><th class="text-end">Accepté</th>
-                    <th class="text-end">Refusé</th><th class="text-end">Quarantaine</th><th>Commentaire</th></tr></thead>
+            <table class="table table-grh mb-0">
+                <thead><tr><th>Article</th><th class="text-end">Reçue</th><th class="text-end">Acceptée</th><th class="text-end">Refusée</th><th class="text-end">Quarantaine</th><th>Commentaire</th><th></th></tr></thead>
                 <tbody>
-                <tr th:each="l:${reception.lignes}">
-                    <td th:text="${l.bcLigne.article.designation}"></td>
-                    <td class="text-end" th:text="${l.qteRecue}"></td>
-                    <td class="text-end fw-semibold text-success" th:text="${l.qteAcceptee}"></td>
-                    <td class="text-end text-danger" th:text="${l.qteRefusee}"></td>
-                    <td class="text-end" th:text="${l.qteQuarantaine}"></td>
-                    <td class="small text-muted" th:text="${l.commentaire} ?: '—'"></td>
+                <tr th:each="l : ${br.lignes}">
+                    <td class="fw-semibold" th:text="${l.article.designation}"></td>
+                    <td class="text-end" th:text="${@fmt.q(l.quantiteRecue)}"></td>
+                    <td class="text-end" th:text="${@fmt.q(l.quantiteAcceptee)}"></td>
+                    <td class="text-end" th:text="${@fmt.q(l.quantiteRefusee)}"></td>
+                    <td class="text-end" th:text="${@fmt.q(l.quantiteQuarantaine)}"></td>
+                    <td class="small text-muted" th:text="${l.commentaire} ?: ''"></td>
+                    <td class="text-end text-nowrap">
+                        <a class="btn btn-sm btn-outline-danger" th:if="${peutReclamer and reclamations.reclamable(l).signum() > 0}"
+                           th:href="@{/achat/reclamations/nouvelle(brLigneId=${l.id})}"><i class="fa-solid fa-triangle-exclamation me-1"></i>Créer une réclamation</a>
+                        <a class="btn btn-sm btn-outline-secondary" th:if="${br.estStatut('VALIDE') and achat.directeurAchat and l.quantiteQuarantaine.signum() > 0}"
+                           th:href="@{/achat/retours/nouveau(brLigneId=${l.id})}">Retourner la quarantaine</a>
+                    </td>
                 </tr>
                 </tbody>
             </table>
         </div>
-    </div>
+    </section>
 
-    <div class="card-grh p-0 overflow-hidden mb-4">
-        <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
-            <h2 class="h5 mb-0">Reste à livrer du bon de commande</h2>
-            <span class="small text-muted">RAL total : <strong th:text="${ralTotal}"></strong></span>
-        </div>
+    <section class="card-grh overflow-hidden mb-4" th:if="${!#lists.isEmpty(surplus)}">
+        <div class="card-tete"><span class="section-icon"><i class="fa-solid fa-layer-group"></i></span><h2 class="titre-section">Surplus</h2></div>
         <div class="table-responsive">
-            <table class="table align-middle mb-0">
-                <thead><tr><th>Article</th><th class="text-end">Commandé</th><th class="text-end">Accepté cumulé</th>
-                    <th class="text-end">Reste à livrer</th><th>État</th></tr></thead>
+            <table class="table table-grh mb-0">
                 <tbody>
-                <tr th:each="l:${lignes}">
-                    <td th:text="${l.ligne.article.designation}"></td>
-                    <td class="text-end" th:text="${l.qteCommandee}"></td>
-                    <td class="text-end" th:text="${l.qteAcceptee}"></td>
-                    <td class="text-end fw-semibold" th:text="${l.ral}"></td>
-                    <td><span class="badge text-bg-success" th:if="${l.estSoldee()}">Soldée</span>
-                        <span class="badge text-bg-warning" th:unless="${l.estSoldee()}">Ouverte</span></td>
+                <tr th:each="s : ${surplus}">
+                    <td th:text="${s.brLigne.article.designation}"></td><td class="text-end" th:text="${@fmt.q(s.quantiteSurplus)}"></td>
+                    <td><span th:replace="~{achat/commun :: badge(${s.statut.code})}"></span></td><td class="small text-muted" th:text="${s.motif} ?: ''"></td>
                 </tr>
                 </tbody>
             </table>
         </div>
+    </section>
+
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <form th:if="${achat.magasinier and br.estStatut('BROUILLON')}" method="post" th:action="@{/achat/receptions/{id}/valider(id=${br.id})}" data-confirm="Valider ce bon de réception ? Le stock sera mis à jour.">
+            <button class="btn btn-primary" type="submit"><i class="fa-solid fa-check me-1"></i>Valider le BR</button>
+        </form>
+        <form th:if="${achat.magasinier and br.estStatut('BROUILLON')}" method="post" th:action="@{/achat/receptions/{id}/annuler(id=${br.id})}" data-confirm="Annuler ce brouillon ?" data-confirm-style="btn-danger">
+            <button class="btn btn-outline-danger" type="submit">Annuler</button>
+        </form>
+        <a class="btn btn-light border" th:if="${achat.suiviGlobal}" th:href="@{/achat/receptions/commande/{id}(id=${br.bonCommande.id})}">Retour à la commande</a>
+        <a class="btn btn-light border" th:unless="${achat.suiviGlobal}" th:href="@{/achat/demandes/{id}(id=${br.bonCommande.demande.id})}">Retour à la demande d’achat</a>
     </div>
 
-    <div class="card-grh p-4" th:if="${peutValider}">
-        <h2 class="h5 mb-2">Valider la réception</h2>
-        <p class="small text-muted">
-            La validation fait entrer en stock la seule quantité acceptée, une seule fois, et clôture les lignes soldées.
-            Les quantités en quarantaine entrent en lot 40, non disponible.
-        </p>
-        <div class="d-flex gap-2">
-            <form method="post" th:action="@{/achat/receptions/{id}/valider(id=${reception.id})}">
-                <button class="btn btn-success">Valider et mettre à jour le stock</button>
-            </form>
-            <form method="post" th:action="@{/achat/receptions/{id}/annuler(id=${reception.id})}">
-                <button class="btn btn-outline-danger">Annuler la réception</button>
-            </form>
-        </div>
-    </div>
+    <div th:replace="~{achat/commun :: historique(${historique})}"></div>
 </main>
 <th:block th:replace="~{fragments :: scripts}"></th:block>
 </body>

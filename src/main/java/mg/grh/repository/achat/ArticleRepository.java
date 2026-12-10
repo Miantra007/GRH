@@ -1,5 +1,16 @@
 package mg.grh.repository.achat;
-import mg.grh.model.achat.Article;
+
+import mg.grh.model.achat.*;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.List;
-public interface ArticleRepository extends JpaRepository<Article, Integer> { List<Article> findByActifTrueAndTypeDemandeIdOrderByDesignationAsc(Integer typeId); }
+import java.util.Optional;
+
+public interface ArticleRepository extends JpaRepository<Article, Long> {
+    List<Article> findByActifTrueOrderByDesignationAsc();
+    List<Article> findAllByOrderByDesignationAsc();
+}

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Tableau comparatif')}"></head>
+<body>
+<header th:replace="~{header :: nav}"></header>
+<main class="container-xl py-4">
+    <div th:replace="~{achat/commun :: entete('fa-table', 'Tableau comparatif — ' + ${consultation.numero}, 'Analyse figée le ' + ${@fmt.d(analyse.dateAnalyse)} + ' par ' + ${analyse.createur.email} + ' : seuils et pondérations conservés pour audit.')}"></div>
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <div class="alert alert-info" th:if="${analyse.commentaire != null}"><strong>Commentaire du Directeur Achat :</strong> <span th:text="${analyse.commentaire}"></span></div>
+
+    <section class="card-grh overflow-hidden mb-4">
+        <div class="table-responsive">
+            <table class="table table-grh mb-0 align-middle">
+                <thead>
+                <tr>
+                    <th>Critère</th>
+                    <th th:each="r : ${analyse.resultats}" class="text-end">
+                        <span th:text="${r.devis.fournisseur.email}"></span>
+                        <span class="badge-statut valide ms-1" th:if="${r.id == analyse.recommande.id}">Recommandé</span>
+                        <span class="badge-statut signe ms-1" th:if="${devisRetenu != null and devisRetenu.id == r.devis.id}">Retenu</span>
+                    </th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr><td class="fw-semibold">Montant HT</td><td class="text-end" th:each="r : ${analyse.resultats}" th:text="${@fmt.ar(r.devis.montantHt)}"></td></tr>
+                <tr><td class="fw-semibold">TVA</td><td class="text-end" th:each="r : ${analyse.resultats}" th:text="${@fmt.ar(r.devis.montantTva)}"></td></tr>
+                <tr><td class="fw-semibold">Frais de livraison</td><td class="text-end" th:each="r : ${analyse.resultats}" th:text="${@fmt.ar(r.devis.fraisLivraison)}"></td></tr>
+                <tr class="table-light"><td class="fw-bold">Montant total comparé</td><td class="text-end fw-bold" th:each="r : ${analyse.resultats}" th:text="${@fmt.ar(r.montantTotal)} + ' Ar'"></td></tr>
+                <tr><td class="fw-semibold">Validité</td><td class="text-end small" th:each="r : ${analyse.resultats}" th:text="${@fmt.d(r.devis.dateValidite)}"></td></tr>
+
+                <th:block th:each="c : ${analyse.criteres}">
+                    <tr class="table-light">
+                        <td colspan="100" class="fw-bold">
+                            <span th:text="${c.codeCritere}"></span>
+                            <small class="text-muted fw-normal" th:text="' — poids ' + ${@fmt.q(c.poidsApplique)} + ' %, seuil ' + ${@fmt.q(c.seuilApplique)} + (${c.unite.code == 'POURCENT'} ? ' %' : ' jour(s)') + ', référence ' + ${@fmt.q(c.valeurReference)}"></small>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="small">Valeur comparée</td>
+                        <td class="text-end" th:each="r : ${analyse.resultats}" th:with="e=${analyse.evaluation(r.devis.id, c.codeCritere)}"
+                            th:text="${e == null} ? '—' : (${c.codeCritere == 'PRIX'} ? ${@fmt.ar(e.valeurComparee)} + ' Ar' : ${@fmt.q(e.valeurComparee)} + ' j')"></td>
+                    </tr>
+                    <tr>
+                        <td class="small">Écart défavorable</td>
+                        <td class="text-end small" th:each="r : ${analyse.resultats}" th:with="e=${analyse.evaluation(r.devis.id, c.codeCritere)}">
+                            <th:block th:if="${e != null}">
+                                <span th:text="${c.codeCritere == 'PRIX'} ? ${@fmt.ar(e.ecartDefavorable)} + ' Ar' : ${@fmt.q(e.ecartDefavorable)} + ' j'"></span>
+                                <span class="text-muted" th:if="${e.ecartPourcentage != null}" th:text="'(' + ${@fmt.pct(e.ecartPourcentage)} + ')'"></span>
+                                <span class="badge-statut retard ms-1" th:if="${e.depasseSeuil}">Seuil dépassé</span>
+                            </th:block>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="small">Note /100 → score pondéré</td>
+                        <td class="text-end small" th:each="r : ${analyse.resultats}" th:with="e=${analyse.evaluation(r.devis.id, c.codeCritere)}"
+                            th:text="${e == null} ? '—' : ${@fmt.q(e.note)} + ' → ' + ${@fmt.q(e.scorePondere)}"></td>
+                    </tr>
+                </th:block>
+
+                <tr class="table-light"><td class="fw-bold">Score final (/100)</td><td class="text-end fw-bold" th:each="r : ${analyse.resultats}" th:text="${@fmt.q(r.scoreFinal)}"></td></tr>
+                <tr><td class="fw-semibold">Seuils</td>
+                    <td class="text-end" th:each="r : ${analyse.resultats}">
+                        <span th:replace="~{achat/commun :: badge(${r.statutSeuils.code})}"></span>
+                        <small class="d-block text-muted" th:if="${r.nombreSeuilsDepasse > 0}" th:text="${r.nombreSeuilsDepasse} + ' seuil(s) dépassé(s)'"></small>
+                    </td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="card-corps border-top small text-muted">
+            Les seuils servent d’alerte : un dépassement n’élimine pas automatiquement une offre. Le score multicritère est distinct des seuils.
+            Recommandation : meilleur score final. Une décision différente de la recommandation ou portant sur une offre hors seuils exige un motif.
+        </div>
+    </section>
+
+    <section class="card-grh card-corps mb-4" th:if="${peutDecider}">
+        <h2 class="h6 fw-bold">Décision de la Direction générale</h2>
+        <form method="post" th:action="@{/achat/consultations/{id}/decision(id=${consultation.id})}">
+            <div class="row g-2 mb-3">
+                <div class="col-md-6" th:each="r : ${analyse.resultats}">
+                    <label class="form-check border rounded p-2 ps-5 d-block">
+                        <input class="form-check-input" type="radio" name="devisId" th:value="${r.devis.id}" th:checked="${r.id == analyse.recommande.id}">
+                        <span class="fw-semibold" th:text="${r.devis.fournisseur.email}"></span>
+                        <small class="d-block text-muted" th:text="${@fmt.ar(r.montantTotal)} + ' Ar — score ' + ${@fmt.q(r.scoreFinal)}"></small>
+                    </label>
+                </div>
+            </div>
+            <textarea class="form-control mb-2" name="motif" rows="2" placeholder="Motif (obligatoire si choix ≠ recommandation, offre hors seuils, rejet, nouvelle consultation ou précisions)"></textarea>
+            <div class="d-flex flex-wrap gap-2">
+                <button class="btn btn-success" name="decision" value="FOURNISSEUR_RETENU"><i class="fa-solid fa-check me-1"></i>Retenir ce fournisseur</button>
+                <button class="btn btn-outline-primary" name="decision" value="PRECISIONS">Demander des précisions</button>
+                <button class="btn btn-outline-warning" name="decision" value="RECONSULTATION">Nouvelle consultation</button>
+                <button class="btn btn-outline-danger" name="decision" value="REJET">Rejeter l’achat</button>
+            </div>
+        </form>
+    </section>
+
+    <a class="btn btn-light border" th:href="@{/achat/consultations/{id}(id=${consultation.id})}">Retour à la consultation</a>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>
