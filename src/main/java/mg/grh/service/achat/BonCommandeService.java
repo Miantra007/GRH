@@ -50,7 +50,7 @@ public class BonCommandeService {
         Proforma p=proformaRepo.findById(da.getProformaRetenu().getId()).orElseThrow(()->new ResourceNotFoundException("Pro-forma retenu introuvable."));
         if(p.getLignes().isEmpty())throw new IllegalStateException("Le pro-forma retenu ne contient aucune ligne.");
         if(conditions!=null&&conditions.length()>255)throw new IllegalArgumentException("Les conditions ne peuvent pas dépasser 255 caractères.");
-        Responsable acheteur=responsable(acheteurId); BonCommande bc=new BonCommande(); bc.setNumero("TMP-"+UUID.randomUUID()); bc.setDemandeAchat(da);
+        Responsable acheteur=responsable(acheteurId); BonCommande bc=new BonCommande(); bc.setNumero("TMP-"+UUID.randomUUID().toString().substring(0,20)); bc.setDemandeAchat(da);
         bc.setFournisseur(p.getFournisseur());bc.setProforma(p);bc.setAcheteur(acheteur);bc.setDateBc(LocalDate.now());
         bc.setDelaiLivraisonJours(p.getDelaiLivraisonJours());bc.setDelaiPaiementJours(p.getDelaiPaiementJours());bc.setConditions(conditions==null?null:conditions.trim());
         bc.setStatutBc(statut("EN_PREPARATION"));bc.setVersionCourante(0); bc=bcRepo.saveAndFlush(bc);
@@ -64,7 +64,7 @@ public class BonCommandeService {
             ligne=saveLigne(bc,ligne);
             ajouterLigneVersion(v,bc,ligne,pl.getQuantite(),pl.getPrixUnitaire(),tva);
         }
-        versionRepo.save(v);bcRepo.save(bc);da.setStatutDa(daRepoStatus("COMMANDÉ"));daRepo.save(da);return bc;
+        versionRepo.save(v);bcRepo.save(bc);da.setStatutDa(daRepoStatus("COMMANDE"));daRepo.save(da);return bc;
     }
 
     @Transactional

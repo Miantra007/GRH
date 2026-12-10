@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Reste à livrer')}"></head>
+<body>
+<header th:replace="~{header :: nav}"></header>
+<main class="container-xl py-4">
+    <a th:href="@{/achat/receptions}" class="small">← Réceptions</a>
+    <div class="d-flex justify-content-between align-items-center mt-2 mb-3">
+        <div>
+            <h1 class="h2 mb-1" th:text="${'Reste à livrer · '+commande.numero}"></h1>
+            <p class="text-muted mb-0">
+                <span th:text="${commande.fournisseur.nom}"></span> ·
+                version courante v<span th:text="${commande.versionCourante}"></span> ·
+                <span class="badge text-bg-primary" th:text="${commande.statutBc.libelle}"></span>
+            </p>
+        </div>
+        <a class="btn btn-primary" th:if="${peutRecevoir}"
+           th:href="@{/achat/receptions/commande/{id}/nouveau(id=${commande.id})}">Enregistrer une livraison</a>
+    </div>
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <div class="card-grh p-0 overflow-hidden mb-4">
+        <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+            <h2 class="h5 mb-0">Lignes de commande</h2>
+            <span class="small text-muted">RAL total : <strong th:text="${ralTotal}"></strong></span>
+        </div>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead><tr><th>Article</th><th class="text-end">Commandé</th><th class="text-end">Reçu</th>
+                    <th class="text-end">Accepté (en stock)</th><th class="text-end">Reste à livrer</th><th>État</th></tr></thead>
+                <tbody>
+                <tr th:each="l:${lignes}">
+                    <td th:text="${l.ligne.article.designation}"></td>
+                    <td class="text-end" th:text="${l.qteCommandee}"></td>
+                    <td class="text-end" th:text="${l.qteRecue}"></td>
+                    <td class="text-end fw-semibold" th:text="${l.qteAcceptee}"></td>
+                    <td class="text-end" th:text="${l.ral}"></td>
+                    <td>
+                        <span class="badge text-bg-success" th:if="${l.estSoldee()}">Soldée</span>
+                        <span class="badge text-bg-warning" th:unless="${l.estSoldee()}">Ouverte</span>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(lignes)}"><td colspan="6" class="text-center text-muted py-4">Aucune ligne.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-6">
+            <div class="card-grh p-0 overflow-hidden h-100">
+                <div class="p-3 border-bottom"><h2 class="h6 mb-0">Bons de livraison reçus</h2></div>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead><tr><th>N° BL</th><th>Date</th><th>Livreur</th></tr></thead>
+                        <tbody>
+                        <tr th:each="bl:${livraisons}">
+                            <td th:text="${bl.numeroBlFournisseur}"></td>
+                            <td th:text="${bl.dateLivraison}"></td>
+                            <td th:text="${bl.nomLivreur} ?: '—'"></td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(livraisons)}"><td colspan="3" class="text-center text-muted py-3">Aucun BL.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card-grh p-0 overflow-hidden h-100">
+                <div class="p-3 border-bottom"><h2 class="h6 mb-0">Bons de réception du BC</h2></div>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead><tr><th>BR</th><th>Date</th><th>Statut</th><th></th></tr></thead>
+                        <tbody>
+                        <tr th:each="br:${receptions}">
+                            <td th:text="${br.numero}"></td>
+                            <td th:text="${br.dateReception}"></td>
+                            <td><span class="badge"
+                                      th:classappend="${br.statutBr.libelle == 'VALIDE'} ? 'text-bg-success' : (${br.statutBr.libelle == 'ANNULE'} ? 'text-bg-secondary' : 'text-bg-warning')"
+                                      th:text="${br.statutBr.libelle}"></span></td>
+                            <td class="text-end"><a class="btn btn-sm btn-outline-primary" th:href="@{/achat/receptions/{id}(id=${br.id})}">Voir</a></td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(receptions)}"><td colspan="4" class="text-center text-muted py-3">Aucun BR.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <p class="small text-muted mt-3">
+        Le BL vaut bon de réception sur la qualité et la quantité. En livraison partielle, la ligne reste ouverte et chaque
+        nouvelle livraison donne un nouveau bon de réception sur la même ligne de commande.
+    </p>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>
