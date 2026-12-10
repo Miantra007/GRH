@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Enregistrer une livraison')}"></head>
+<body>
+<header th:replace="~{header :: nav}"></header>
+<main class="container-xl py-4">
+    <a th:href="@{/achat/receptions/commande/{id}(id=${commande.id})}" class="small">← Reste à livrer</a>
+    <h1 class="h2 mt-2 mb-1" th:text="${'Livraison · '+commande.numero}"></h1>
+    <p class="text-muted" th:text="${commande.fournisseur.nom}"></p>
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <form method="post" th:action="@{/achat/receptions/commande/{id}(id=${commande.id})}" th:object="${formulaire}">
+        <div class="card-grh p-4 mb-3">
+            <h2 class="h5 mb-3">Bon de livraison remis par le livreur</h2>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">N° du BL fournisseur</label>
+                    <input class="form-control" th:field="*{numeroBl}" maxlength="50" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Date de livraison</label>
+                    <input class="form-control" type="date" th:field="*{dateLivraison}" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Nom du livreur</label>
+                    <input class="form-control" th:field="*{nomLivreur}" maxlength="100">
+                </div>
+            </div>
+        </div>
+
+        <div class="card-grh p-0 overflow-hidden mb-3">
+            <div class="p-3 border-bottom">
+                <h2 class="h5 mb-1">Contrôle qualité et quantité</h2>
+                <p class="small text-muted mb-0">
+                    Pour chaque ligne : reçu = accepté + refusé + quarantaine. Seule la quantité acceptée entrera en stock ;
+                    la quarantaine part en lot à part (lot 40).
+                </p>
+            </div>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead><tr><th>Article</th><th class="text-end">Commandé</th><th class="text-end">Reste à livrer</th>
+                        <th>Reçu</th><th>Accepté</th><th>Refusé</th><th>Quarantaine</th><th>Commentaire</th></tr></thead>
+                    <tbody>
+                    <tr th:each="l,stat:${lignes}" th:classappend="${l.estSoldee()} ? 'table-light' : ''">
+                        <td>
+                            <span th:text="${l.ligne.article.designation}"></span>
+                            <span class="badge text-bg-success ms-1" th:if="${l.estSoldee()}">soldée</span>
+                            <input type="hidden" th:field="*{lignes[__${stat.index}__].bcLigneId}">
+                        </td>
+                        <td class="text-end" th:text="${l.qteCommandee}"></td>
+                        <td class="text-end fw-semibold" th:text="${l.ral}"></td>
+                        <td><input class="form-control" type="number" min="0" step="0.001" th:field="*{lignes[__${stat.index}__].qteRecue}"></td>
+                        <td><input class="form-control" type="number" min="0" step="0.001" th:field="*{lignes[__${stat.index}__].qteAcceptee}"></td>
+                        <td><input class="form-control" type="number" min="0" step="0.001" th:field="*{lignes[__${stat.index}__].qteRefusee}"></td>
+                        <td><input class="form-control" type="number" min="0" step="0.001" th:field="*{lignes[__${stat.index}__].qteQuarantaine}"></td>
+                        <td><input class="form-control" th:field="*{lignes[__${stat.index}__].commentaire}" maxlength="255"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <p class="small text-muted">
+            La réception est créée en brouillon : le stock n'est mis à jour qu'à sa validation, et une seule fois.
+            Accepter plus que la quantité commandée demande d'abord un surplus de réception validé par l'achat.
+        </p>
+        <button class="btn btn-primary">Enregistrer la réception</button>
+    </form>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

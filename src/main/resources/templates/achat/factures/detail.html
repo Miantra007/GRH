@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Rapprochement à 3 pièces')}"></head>
+<body>
+<header th:replace="~{header :: nav}"></header>
+<main class="container-xl py-4">
+    <a th:href="@{/achat/factures}" class="small">← Factures fournisseurs</a>
+    <div class="d-flex justify-content-between align-items-start mt-2 mb-3">
+        <div>
+            <h1 class="h2 mb-1" th:text="${'Facture '+facture.numeroInterne}"></h1>
+            <p class="text-muted mb-0">
+                N° fournisseur <span th:text="${facture.numeroFacture}"></span> ·
+                <span th:text="${facture.fournisseur.nom}"></span> ·
+                BC <a th:href="@{/achat/commandes/{id}(id=${commande.id})}" th:text="${commande.numero}"></a>
+            </p>
+        </div>
+        <div class="text-end">
+            <span class="badge fs-6"
+                  th:classappend="${facture.statutRapprochement.libelle == 'CONFORME'} ? 'text-bg-success'
+                       : (${facture.statutRapprochement.libelle == 'BLOQUEE'} ? 'text-bg-danger'
+                       : (${facture.statutRapprochement.libelle == 'EXCEPTION'} ? 'text-bg-warning' : 'text-bg-secondary'))"
+                  th:text="${facture.statutRapprochement.libelle}"></span>
+            <span class="badge fs-6 text-bg-dark" th:if="${facture.annulee}">annulée</span>
+            <div class="small text-muted mt-1">Paiement : <span th:text="${facture.statutPaiement.libelle}"></span></div>
+        </div>
+    </div>
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <div class="alert alert-danger" th:if="${facture.motifBlocage != null}">
+        <strong>Paiement bloqué.</strong> <span th:text="${facture.motifBlocage}"></span>
+    </div>
+    <div class="alert alert-warning" th:if="${facture.estException()}">
+        <strong>Exception motivée.</strong> <span th:text="${facture.motifException}"></span>
+        <span class="small d-block" th:if="${facture.respException != null}"
+              th:text="'Autorisée par ' + ${facture.respException.email} + '.'"></span>
+    </div>
+
+    <div class="card-grh p-4 mb-4">
+        <div class="row g-3 small">
+            <div class="col-md-3"><span class="text-muted d-block">Date de facture</span><strong th:text="${facture.dateFacture}"></strong></div>
+            <div class="col-md-3"><span class="text-muted d-block">Échéance</span><strong th:text="${facture.dateEcheance} ?: '—'"></strong></div>
+            <div class="col-md-3"><span class="text-muted d-block">Comptable</span><strong th:text="${facture.comptable.email}"></strong></div>
+            <div class="col-md-3"><span class="text-muted d-block">Tolérances appliquées</span>
+                <strong>prix <span th:text="${resultat.tolerancePrixPct}"></span> % · qté <span th:text="${resultat.toleranceQtePct}"></span> %</strong></div>
+        </div>
+    </div>
+
+    <div class="card-grh p-0 overflow-hidden mb-4">
+        <div class="p-3 border-bottom">
+            <h2 class="h5 mb-1">Rapprochement ligne par ligne</h2>
+            <p class="small text-muted mb-0">
+                3 pièces comparées : BC (commande demandée), réception acceptée (commande arrivée) et facture fournisseur.
+            </p>
+        </div>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead><tr>
+                    <th>Article</th><th class="text-end">Commandé</th><th class="text-end">Accepté</th>
+                    <th class="text-end">Déjà facturé</th><th class="text-end">Facturable</th><th class="text-end">Facturé</th>
+                    <th class="text-end">Prix BC</th><th class="text-end">Prix facturé</th><th class="text-end">Écart prix</th>
+                    <th class="text-end">HT retenu</th><th class="text-end">HT bloqué</th><th>Résultat</th>
+                </tr></thead>
+                <tbody>
+                <tr th:each="l:${resultat.lignes}" th:classappend="${l.estConforme()} ? '' : 'table-danger'">
+                    <td th:text="${l.ligneFacture.bcLigne.article.designation}"></td>
+                    <td class="text-end" th:text="${l.qteCommandee}"></td>
+                    <td class="text-end" th:text="${l.qteAcceptee}"></td>
+                    <td class="text-end" th:text="${l.qteDejaFacturee}"></td>
+                    <td class="text-end" th:text="${l.qteFacturable}"></td>
+                    <td class="text-end fw-semibold" th:text="${l.qteFacturee}"></td>
+                    <td class="text-end" th:text="${l.prixBc}"></td>
+                    <td class="text-end" th:text="${l.ligneFacture.prixUnitaire}"></td>
+                    <td class="text-end" th:text="${l.ecartPrixPct}+' %'"></td>
+                    <td class="text-end" th:text="${l.montantHt}"></td>
+                    <td class="text-end text-danger" th:text="${l.montantBloqueHt}"></td>
+                    <td>
+                        <span class="badge text-bg-success" th:if="${l.estConforme()}">Conforme</span>
+                        <span class="small text-danger d-block" th:unless="${l.estConforme()}" th:text="${l.motif}"></span>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(resultat.lignes)}"><td colspan="12" class="text-center text-muted py-4">Aucune ligne.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-lg-6">
+            <div class="card-grh p-4 h-100">
+                <h2 class="h6 mb-3">Montants retenus (part facturable)</h2>
+                <dl class="row mb-0 small">
+                    <dt class="col-7">Total HT</dt><dd class="col-5 text-end fw-semibold" th:text="${resultat.montantHt}"></dd>
+                    <dt class="col-7">TVA</dt><dd class="col-5 text-end" th:text="${resultat.montantTva}"></dd>
+                    <dt class="col-7">Total TTC</dt><dd class="col-5 text-end fw-semibold fs-6" th:text="${resultat.montantTtc}"></dd>
+                </dl>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card-grh p-4 h-100">
+                <h2 class="h6 mb-3">Contrôle face à la facture reçue</h2>
+                <dl class="row mb-0 small">
+                    <dt class="col-7">Montant HT facturé par le fournisseur</dt>
+                    <dd class="col-5 text-end" th:text="${resultat.montantFactureHt}"></dd>
+                    <dt class="col-7">Dont bloqué (hors tolérance)</dt>
+                    <dd class="col-5 text-end text-danger fw-semibold" th:text="${resultat.montantBloqueHt}"></dd>
+                    <dt class="col-7">Rapprochement</dt>
+                    <dd class="col-5 text-end">
+                        <span class="badge text-bg-success" th:if="${resultat.conforme}">Conforme</span>
+                        <span class="badge text-bg-danger" th:unless="${resultat.conforme}">Non conforme</span>
+                    </dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="card-grh p-4" th:if="${peutRapprocher or peutResoudre}">
+        <h2 class="h5 mb-3">Décision</h2>
+        <form method="post" th:action="@{/achat/factures/{id}/rapprocher(id=${facture.id})}" th:if="${peutRapprocher}" class="mb-3">
+            <button class="btn btn-primary">Lancer le rapprochement et enregistrer le résultat</button>
+            <span class="small text-muted ms-2">Facture non conforme : le paiement est bloqué.</span>
+        </form>
+        <div th:if="${peutResoudre}" class="row g-3">
+            <div class="col-lg-6">
+                <form method="post" th:action="@{/achat/factures/{id}/exception(id=${facture.id})}">
+                    <label class="form-label">Autoriser une exception motivée</label>
+                    <input class="form-control mb-2" name="motif" maxlength="255" required
+                           placeholder="Motif de l'exception (obligatoire)">
+                    <button class="btn btn-warning">Autoriser l'exception et rendre payable</button>
+                </form>
+            </div>
+            <div class="col-lg-6">
+                <form method="post" th:action="@{/achat/factures/{id}/annuler(id=${facture.id})}">
+                    <label class="form-label">Rejeter la facture au fournisseur</label>
+                    <input class="form-control mb-2" name="motif" maxlength="200" required
+                           placeholder="Motif du rejet (obligatoire)">
+                    <button class="btn btn-outline-danger">Rejeter et libérer la quantité facturable</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

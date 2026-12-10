@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Factures fournisseurs')}"></head>
+<body>
+<header th:replace="~{header :: nav}"></header>
+<main class="container-xl py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h1 class="h2 mb-1">Factures fournisseurs</h1>
+            <p class="text-muted mb-0">Rapprochement à 3 pièces : ne payer que ce qui a été commandé et réellement accepté.</p>
+        </div>
+        <a class="btn btn-primary" th:if="${peutSaisir}" th:href="@{/achat/factures/nouveau}">Enregistrer une facture</a>
+    </div>
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <div class="alert alert-light border small">
+        Tolérances en vigueur : prix <strong th:text="${tolerance.tolerancePrixPct}"></strong> %,
+        quantité <strong th:text="${tolerance.toleranceQtePct}"></strong> %
+        (depuis le <span th:text="${tolerance.dateEffet}"></span>).
+        <a th:href="@{/achat/factures/parametres}">Modifier</a>
+    </div>
+
+    <div class="card-grh p-0 overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr><th>N° interne</th><th>N° fournisseur</th><th>Fournisseur</th><th>BC</th><th>Date</th>
+                    <th>Échéance</th><th>Rapprochement</th><th>Paiement</th><th></th></tr></thead>
+                <tbody>
+                <tr th:each="f:${factures}" th:classappend="${f.annulee} ? 'table-secondary' : ''">
+                    <td class="fw-semibold" th:text="${f.numeroInterne}"></td>
+                    <td th:text="${f.numeroFacture}"></td>
+                    <td th:text="${f.fournisseur.nom}"></td>
+                    <td th:text="${f.bonCommande.numero}"></td>
+                    <td th:text="${f.dateFacture}"></td>
+                    <td th:text="${f.dateEcheance} ?: '—'"></td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${f.statutRapprochement.libelle == 'CONFORME'} ? 'text-bg-success'
+                                   : (${f.statutRapprochement.libelle == 'BLOQUEE'} ? 'text-bg-danger'
+                                   : (${f.statutRapprochement.libelle == 'EXCEPTION'} ? 'text-bg-warning' : 'text-bg-secondary'))"
+                              th:text="${f.statutRapprochement.libelle}"></span>
+                        <span class="badge text-bg-dark ms-1" th:if="${f.annulee}">annulée</span>
+                    </td>
+                    <td><span class="badge text-bg-light text-dark" th:text="${f.statutPaiement.libelle}"></span></td>
+                    <td class="text-end"><a class="btn btn-sm btn-outline-primary" th:href="@{/achat/factures/{id}(id=${f.id})}">Détails</a></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(factures)}">
+                    <td colspan="9" class="text-center text-muted py-4">Aucune facture enregistrée.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

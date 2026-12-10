@@ -13,6 +13,7 @@ public class MouvementStock {
  @ManyToOne @JoinColumn(name="id_type_mouvement", nullable=false) private TypeMouvement typeMouvement;
  @ManyToOne @JoinColumn(name="id_statut_stock", nullable=false) private StatutStock statutStock;
  @Column(nullable=false) private BigDecimal quantite;
+ @ManyToOne @JoinColumn(name="id_br_ligne") private BrLigne brLigne;
  @ManyToOne @JoinColumn(name="id_da_ligne") private DaLigne daLigne;
  @ManyToOne @JoinColumn(name="id_responsable") private Responsable responsable;
  @Column(name="date_mouvement", nullable=false) private LocalDateTime dateMouvement;

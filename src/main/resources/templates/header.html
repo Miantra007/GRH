@@ -78,6 +78,12 @@
                     <a class="sidebar-link" th:href="@{/achat/validation}"><i class="fa-solid fa-cart-shopping"></i><span>Validation des achats</span></a>
                     <a class="sidebar-link" th:href="@{/achat/validation/parametres}"><i class="fa-solid fa-sliders"></i><span>Seuils d’approbation</span></a>
                     <a class="sidebar-link" th:href="@{/achat/commandes}"><i class="fa-solid fa-file-invoice"></i><span>Bons de commande</span></a>
+                    <a class="sidebar-link" th:href="@{/achat/receptions}"
+                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/receptions')} ? 'active'">
+                        <i class="fa-solid fa-truck-ramp-box"></i><span>Réceptions et RAL</span></a>
+                    <a class="sidebar-link" th:href="@{/achat/factures}"
+                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/factures')} ? 'active'">
+                        <i class="fa-solid fa-receipt"></i><span>Factures fournisseurs</span></a>
                 </th:block>
 
                 <!-- ---------- Directeur ---------- -->
@@ -104,6 +110,12 @@
                        th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/consultations')} ? 'active'">
                         <i class="fa-solid fa-scale-balanced"></i><span>Consultations</span></a>
                     <a class="sidebar-link" th:if="${session.user.type == 'ACHETEUR'}" th:href="@{/achat/commandes}"><i class="fa-solid fa-file-invoice"></i><span>Bons de commande</span></a>
+                    <a class="sidebar-link" th:if="${session.user.type == 'ACHETEUR'}" th:href="@{/achat/receptions}"
+                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/receptions')} ? 'active'">
+                        <i class="fa-solid fa-truck-ramp-box"></i><span>Réceptions et RAL</span></a>
+                    <a class="sidebar-link" th:if="${session.user.type == 'ACHETEUR'}" th:href="@{/achat/factures}"
+                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/factures')} ? 'active'">
+                        <i class="fa-solid fa-receipt"></i><span>Factures fournisseurs</span></a>
                     <a class="sidebar-link" th:if="${session.user.type == 'ACHETEUR'}" th:href="@{/achat/parametres-consultation}"
                        th:classappend="${uriCourante == '/achat/parametres-consultation'} ? 'active'">
                         <i class="fa-solid fa-sliders"></i><span>Seuils de comparaison</span></a>
@@ -114,6 +126,23 @@
                     <a class="sidebar-link" th:href="@{/achat/stock}"
                        th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/stock')} ? 'active'">
                         <i class="fa-solid fa-boxes-stacked"></i><span>Contrôle du stock</span></a>
+                    <a class="sidebar-link" th:href="@{/achat/receptions}"
+                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/receptions')} ? 'active'">
+                        <i class="fa-solid fa-truck-ramp-box"></i><span>Réceptions et RAL</span></a>
+                </th:block>
+
+                <!-- ---------- Comptable (module 7 : facture et rapprochement) ---------- -->
+                <th:block th:if="${session.user.type == 'COMPTABLE'}">
+                    <div class="nav-section">Achats</div>
+                    <a class="sidebar-link" th:href="@{/achat/factures}"
+                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/factures')} ? 'active'">
+                        <i class="fa-solid fa-receipt"></i><span>Factures fournisseurs</span></a>
+                    <a class="sidebar-link" th:href="@{/achat/factures/nouveau}"
+                       th:classappend="${uriCourante == '/achat/factures/nouveau'} ? 'active'">
+                        <i class="fa-solid fa-square-plus"></i><span>Enregistrer une facture</span></a>
+                    <a class="sidebar-link" th:href="@{/achat/receptions}"
+                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/receptions')} ? 'active'">
+                        <i class="fa-solid fa-truck-ramp-box"></i><span>Réceptions et RAL</span></a>
                 </th:block>
 
                 <!-- ---------- Finance ---------- -->
@@ -127,6 +156,12 @@
                        th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/consultations')} ? 'active'">
                         <i class="fa-solid fa-scale-balanced"></i><span>Consultations</span></a>
                     <a class="sidebar-link" th:href="@{/achat/validation}"><i class="fa-solid fa-clipboard-check"></i><span>Confirmation budget</span></a>
+                    <a class="sidebar-link" th:href="@{/achat/factures}"
+                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/factures')} ? 'active'">
+                        <i class="fa-solid fa-receipt"></i><span>Factures fournisseurs</span></a>
+                    <a class="sidebar-link" th:href="@{/achat/factures/parametres}"
+                       th:classappend="${uriCourante == '/achat/factures/parametres'} ? 'active'">
+                        <i class="fa-solid fa-sliders"></i><span>Tolérances facture</span></a>
                 </th:block>
 
                 <!-- ---------- Candidat ---------- -->

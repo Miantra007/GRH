@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Bon de réception')}"></head>
+<body>
+<header th:replace="~{header :: nav}"></header>
+<main class="container-xl py-4">
+    <a th:href="@{/achat/receptions/commande/{id}(id=${commande.id})}" class="small">← Reste à livrer du BC</a>
+    <div class="d-flex justify-content-between align-items-start mt-2 mb-3">
+        <div>
+            <h1 class="h2 mb-1" th:text="${'Réception '+reception.numero}"></h1>
+            <p class="text-muted mb-0">
+                <span th:text="${commande.numero}"></span> · <span th:text="${commande.fournisseur.nom}"></span> ·
+                BL <span th:text="${reception.bonLivraison != null} ? ${reception.bonLivraison.numeroBlFournisseur} : '—'"></span>
+            </p>
+        </div>
+        <span class="badge fs-6"
+              th:classappend="${reception.statutBr.libelle == 'VALIDE'} ? 'text-bg-success' : (${reception.statutBr.libelle == 'ANNULE'} ? 'text-bg-secondary' : 'text-bg-warning')"
+              th:text="${reception.statutBr.libelle}"></span>
+    </div>
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <div class="card-grh p-4 mb-4">
+        <div class="row g-3 small">
+            <div class="col-md-3"><span class="text-muted d-block">Date de réception</span><strong th:text="${reception.dateReception}"></strong></div>
+            <div class="col-md-3"><span class="text-muted d-block">Magasinier</span><strong th:text="${reception.magasinier.email}"></strong></div>
+            <div class="col-md-3"><span class="text-muted d-block">Livreur</span>
+                <strong th:text="${reception.bonLivraison != null and reception.bonLivraison.nomLivreur != null} ? ${reception.bonLivraison.nomLivreur} : '—'"></strong></div>
+            <div class="col-md-3"><span class="text-muted d-block">Validée le</span>
+                <strong th:text="${reception.dateValidation} ?: '—'"></strong></div>
+        </div>
+    </div>
+
+    <div class="card-grh p-0 overflow-hidden mb-4">
+        <div class="p-3 border-bottom"><h2 class="h5 mb-0">Lignes réceptionnées</h2></div>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead><tr><th>Article</th><th class="text-end">Reçu</th><th class="text-end">Accepté</th>
+                    <th class="text-end">Refusé</th><th class="text-end">Quarantaine</th><th>Commentaire</th></tr></thead>
+                <tbody>
+                <tr th:each="l:${reception.lignes}">
+                    <td th:text="${l.bcLigne.article.designation}"></td>
+                    <td class="text-end" th:text="${l.qteRecue}"></td>
+                    <td class="text-end fw-semibold text-success" th:text="${l.qteAcceptee}"></td>
+                    <td class="text-end text-danger" th:text="${l.qteRefusee}"></td>
+                    <td class="text-end" th:text="${l.qteQuarantaine}"></td>
+                    <td class="small text-muted" th:text="${l.commentaire} ?: '—'"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card-grh p-0 overflow-hidden mb-4">
+        <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+            <h2 class="h5 mb-0">Reste à livrer du bon de commande</h2>
+            <span class="small text-muted">RAL total : <strong th:text="${ralTotal}"></strong></span>
+        </div>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead><tr><th>Article</th><th class="text-end">Commandé</th><th class="text-end">Accepté cumulé</th>
+                    <th class="text-end">Reste à livrer</th><th>État</th></tr></thead>
+                <tbody>
+                <tr th:each="l:${lignes}">
+                    <td th:text="${l.ligne.article.designation}"></td>
+                    <td class="text-end" th:text="${l.qteCommandee}"></td>
+                    <td class="text-end" th:text="${l.qteAcceptee}"></td>
+                    <td class="text-end fw-semibold" th:text="${l.ral}"></td>
+                    <td><span class="badge text-bg-success" th:if="${l.estSoldee()}">Soldée</span>
+                        <span class="badge text-bg-warning" th:unless="${l.estSoldee()}">Ouverte</span></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card-grh p-4" th:if="${peutValider}">
+        <h2 class="h5 mb-2">Valider la réception</h2>
+        <p class="small text-muted">
+            La validation fait entrer en stock la seule quantité acceptée, une seule fois, et clôture les lignes soldées.
+            Les quantités en quarantaine entrent en lot 40, non disponible.
+        </p>
+        <div class="d-flex gap-2">
+            <form method="post" th:action="@{/achat/receptions/{id}/valider(id=${reception.id})}">
+                <button class="btn btn-success">Valider et mettre à jour le stock</button>
+            </form>
+            <form method="post" th:action="@{/achat/receptions/{id}/annuler(id=${reception.id})}">
+                <button class="btn btn-outline-danger">Annuler la réception</button>
+            </form>
+        </div>
+    </div>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>
