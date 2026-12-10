@@ -14,3 +14,6 @@
 - Le directeur generale fait le choix final
 - Bon commande -> rattacher au fournisseur choisit -> remplit formulaire de bon de commande (engagement) -> directeur achat
 
+
+
+- 

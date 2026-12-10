@@ -15,19 +15,27 @@ ALTER TABLE departement
     ADD COLUMN IF NOT EXISTS id_directeur INTEGER REFERENCES responsable(id_responsable);
 
 -- ---------------------------------------------------------------------
--- 2. Rôle « Fournisseur » + compte fournisseur dans responsable
+-- 2. Rôle « Fournisseur » + fournisseurs 1 à 4 (comptes dans responsable)
 -- ---------------------------------------------------------------------
 INSERT INTO role (libelle)
 SELECT 'Fournisseur'
 WHERE NOT EXISTS (SELECT 1 FROM role WHERE libelle = 'Fournisseur');
 
+-- L'ancien compte unique « fournisseur@ » devient le fournisseur 1
+UPDATE responsable
+SET email = 'fournisseur1@entreprise.mg'
+WHERE email = 'fournisseur@entreprise.mg'
+  AND NOT EXISTS (SELECT 1 FROM responsable WHERE email = 'fournisseur1@entreprise.mg');
+
 INSERT INTO responsable (id_role, id_statut_employe, email, mot_de_passe, date_embauche)
 SELECT (SELECT id_role FROM role WHERE libelle = 'Fournisseur'),
        (SELECT id_statut_employe FROM statut_employe WHERE libelle = 'ACTIF'),
-       'fournisseur@entreprise.mg',
+       t.email,
        '$2b$12$AL9SLkK5ftyES4VMS/kY7u6HFPsSRN5kwJzOlR/H7jOfXsr0ylsWG',
        CURRENT_DATE
-WHERE NOT EXISTS (SELECT 1 FROM responsable WHERE email = 'fournisseur@entreprise.mg');
+FROM (VALUES ('fournisseur1@entreprise.mg'), ('fournisseur2@entreprise.mg'),
+             ('fournisseur3@entreprise.mg'), ('fournisseur4@entreprise.mg')) AS t(email)
+WHERE NOT EXISTS (SELECT 1 FROM responsable r WHERE r.email = t.email);
 
 -- ---------------------------------------------------------------------
 -- 3. Directeur achat dans responsable (rôle « Directeur »)
@@ -80,3 +88,6 @@ FROM (VALUES ('Finance',    'directeur.finance@entreprise.mg'),
              ('Production', 'directeur.production@entreprise.mg')) AS t(nom_dept, email)
 JOIN responsable r ON r.email = t.email
 WHERE d.nom_dept = t.nom_dept;
+
+
+DELETE FROM role WHERE id IN (6, 7, 8, 9);
