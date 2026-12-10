@@ -67,7 +67,8 @@ public class DemandeAchatService {
         DemandeAchat da = new DemandeAchat();
         // Le numéro définitif dépend de l'identifiant généré par PostgreSQL.
         // Une valeur technique temporaire satisfait l'unicité/non-nullité au premier INSERT.
-        da.setNumero("TMP-" + UUID.randomUUID());
+        // numero est en VARCHAR(30) : un UUID complet (40 caractères avec le préfixe) ne tiendrait pas
+        da.setNumero("TMP-" + UUID.randomUUID().toString().substring(0, 20));
         da.setCreateur(responsable(createurId));
         da.setStatutDa(statut("BROUILLON"));
         da.setPrioriteChoix(prioriteRepo.findByLibelle("DELAI")
