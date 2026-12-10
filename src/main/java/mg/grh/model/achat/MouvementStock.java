@@ -16,6 +16,8 @@ public class MouvementStock {
  @ManyToOne @JoinColumn(name="id_br_ligne") private BrLigne brLigne;
  @ManyToOne @JoinColumn(name="id_da_ligne") private DaLigne daLigne;
  @ManyToOne @JoinColumn(name="id_responsable") private Responsable responsable;
+ /** Département vers lequel le stock est dispatché (module 2). Nul pour les autres mouvements. */
+ @ManyToOne @JoinColumn(name="id_dept_destination") private mg.grh.model.Departement departementDestination;
  @Column(name="date_mouvement", nullable=false) private LocalDateTime dateMouvement;
  private String commentaire;
 }

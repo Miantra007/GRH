@@ -41,6 +41,7 @@ public class AuthService {
                 case "Acheteur" -> "ACHETEUR";
                 case "Magasinier" -> "MAGASINIER";
                 case "Comptable" -> "COMPTABLE";
+                case "Fournisseur" -> "FOURNISSEUR";
                 default -> "AUTRE";
             };
             return Optional.of(new SessionUser(type, r.get().getId(), r.get().getEmail()));

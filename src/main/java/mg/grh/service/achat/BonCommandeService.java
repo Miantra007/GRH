@@ -40,6 +40,24 @@ public class BonCommandeService {
     @Transactional(readOnly=true) public BcVersion version(Integer id){return versionRepo.findById(id).orElseThrow(()->new ResourceNotFoundException("Version du bon de commande introuvable."));}
     @Transactional(readOnly=true) public BcVersion versionCourante(Integer bcId){BonCommande bc=commande(bcId);return versionRepo.findByBonCommandeIdOrderByNoVersionDesc(bcId).stream().filter(v->v.getNoVersion().equals(bc.getVersionCourante())).findFirst().orElseThrow(()->new ResourceNotFoundException("Version approuvée introuvable."));}
     @Transactional(readOnly=true) public List<ApprobationBc> historique(Integer versionId){return approbationRepo.findByVersionIdOrderByNiveauNiveauAsc(versionId);}
+
+    /** Les BC envoyés à ce fournisseur, pour son espace. Un BC encore en préparation ou en
+     *  approbation n'engage pas l'entreprise : le fournisseur ne le voit pas. */
+    @Transactional(readOnly=true)
+    public List<BonCommande> commandesDuFournisseur(Integer fournisseurId){
+        return bcRepo.findByFournisseurIdOrderByDateBcDesc(fournisseurId).stream()
+                .filter(bc->bc.getDateEnvoi()!=null)
+                .toList();
+    }
+
+    /** Le BC demandé, à condition qu'il soit bien adressé à ce fournisseur et déjà envoyé. */
+    @Transactional(readOnly=true)
+    public BonCommande commandeDuFournisseur(Integer bcId,Integer fournisseurId){
+        BonCommande bc=commande(bcId);
+        if(!bc.getFournisseur().getId().equals(fournisseurId)) throw new SecurityException("Ce bon de commande ne vous est pas adressé.");
+        if(bc.getDateEnvoi()==null) throw new SecurityException("Ce bon de commande ne vous a pas encore été envoyé.");
+        return bc;
+    }
     @Transactional(readOnly=true) public List<TauxTva> tauxTva(){return tvaRepo.findAll().stream().sorted(Comparator.comparing(TauxTva::getDateDebut).reversed()).toList();}
 
     @Transactional

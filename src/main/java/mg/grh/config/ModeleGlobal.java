@@ -2,6 +2,7 @@ package mg.grh.config;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
+import mg.grh.repository.DepartementRepository;
 import mg.grh.repository.NotificationRepository;
 import mg.grh.service.OffreEmploiService;
 import mg.grh.web.SessionUser;
@@ -14,10 +15,25 @@ public class ModeleGlobal {
 
     private final NotificationRepository notifications;
     private final OffreEmploiService offreEmploiService;
+    private final DepartementRepository departements;
 
-    public ModeleGlobal(NotificationRepository notifications, OffreEmploiService offreEmploiService) {
+    public ModeleGlobal(NotificationRepository notifications, OffreEmploiService offreEmploiService,
+            DepartementRepository departements) {
         this.notifications = notifications;
         this.offreEmploiService = offreEmploiService;
+        this.departements = departements;
+    }
+
+    /** Vrai pour le directeur du département qui porte la fonction achat : lui seul contrôle le stock. */
+    @ModelAttribute("estDirecteurAchat")
+    public boolean estDirecteurAchat(HttpSession session) {
+        Object u = session == null ? null : session.getAttribute("user");
+        if (!(u instanceof SessionUser user) || !"DIRECTEUR".equals(user.getType())) return false;
+        try {
+            return departements.findFirstByEstServiceAchatTrue().map(d -> d.estDirige(user.getId())).orElse(false);
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     /** Badge « Offres à publier » du menu RH : postes validés par le DG dont l'offre n'est pas encore publiée. */

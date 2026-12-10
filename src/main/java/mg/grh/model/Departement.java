@@ -22,7 +22,24 @@ public class Departement implements Identifiable {
     @Column(name = "nom_dept", length = 50)
     private String nomDept;
 
+    /** Responsable du département : c'est lui qui émet les demandes d'achat. */
     @ManyToOne
     @JoinColumn(name = "id_responsable")
     private Responsable responsable;
+
+    /** Directeur du département : c'est lui qui valide les demandes d'achat (Guide.md). */
+    @ManyToOne
+    @JoinColumn(name = "id_directeur")
+    private Responsable directeur;
+
+    /** Vrai pour le département qui porte la fonction achat : son directeur reçoit toutes les DA. */
+    @Column(name = "est_service_achat", nullable = false)
+    private Boolean estServiceAchat = false;
+
+    public boolean estServiceAchat() { return Boolean.TRUE.equals(estServiceAchat); }
+
+    /** Vrai si ce responsable est le directeur du département. */
+    public boolean estDirige(Integer responsableId) {
+        return directeur != null && responsableId != null && directeur.getId().equals(responsableId);
+    }
 }

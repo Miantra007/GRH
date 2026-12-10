@@ -20,9 +20,9 @@ public class AchatConsultationWebController {
     private final ConsultationFournisseurService service;
     public AchatConsultationWebController(ConsultationFournisseurService service) { this.service=service; }
 
-    @GetMapping("/stock") public String stock(HttpSession session, Model model) { magasinier(session); model.addAttribute("demandes", service.daAServirStock()); return "achat/stock/liste"; }
-    @GetMapping("/stock/{id}") public String stockDetail(@PathVariable Integer id, HttpSession session, Model model) { magasinier(session); DemandeAchat da=service.demande(id); model.addAttribute("demande",da); model.addAttribute("stocks",service.stocks(da)); return "achat/stock/detail"; }
-    @PostMapping("/stock/{id}/verifier") public String verifier(@PathVariable Integer id,HttpSession session,RedirectAttributes ra) { try { service.verifierEtDispatcher(id,magasinier(session).getId()); ra.addFlashAttribute("succes","Stock vérifié et quantité disponible dispatchée."); } catch(RuntimeException e){ra.addFlashAttribute("erreur",message(e));} return "redirect:/achat/stock/"+id; }
+    @GetMapping("/stock") public String stock(HttpSession session, Model model) { directeurAchat(session); model.addAttribute("demandes", service.daAServirStock()); return "achat/stock/liste"; }
+    @GetMapping("/stock/{id}") public String stockDetail(@PathVariable Integer id, HttpSession session, Model model) { directeurAchat(session); DemandeAchat da=service.demande(id); model.addAttribute("demande",da); model.addAttribute("stocks",service.stocks(da)); return "achat/stock/detail"; }
+    @PostMapping("/stock/{id}/verifier") public String verifier(@PathVariable Integer id,HttpSession session,RedirectAttributes ra) { try { service.verifierEtDispatcher(id,directeurAchat(session).getId()); ra.addFlashAttribute("succes","Stock vérifié : la part disponible a été dispatchée vers le département demandeur."); } catch(RuntimeException e){ra.addFlashAttribute("erreur",message(e));} return "redirect:/achat/stock/"+id; }
 
     @GetMapping("/consultations") public String consultations(HttpSession session, Model model) { utilisateurConsultation(session); model.addAttribute("demandes",service.daAConsulter()); return "achat/consultations/liste"; }
     @GetMapping("/consultations/{id}") public String detail(@PathVariable Integer id,HttpSession session,Model model) { SessionUser user=utilisateurConsultation(session); DemandeAchat da=service.demande(id); model.addAttribute("demande",da); model.addAttribute("comparaisons",service.comparaison(id)); model.addAttribute("parametre",service.parametreCourant()); model.addAttribute("nbOffres",service.proformas(id).size()); model.addAttribute("peutSaisir", "ACHETEUR".equals(user.getType())); model.addAttribute("peutPrioriserDelai", peutPrioriserDelai(user)); model.addAttribute("peutPrioriserMarge", "FINANCE".equals(user.getType())); return "achat/consultations/detail"; }
@@ -34,7 +34,10 @@ public class AchatConsultationWebController {
     @PostMapping("/parametres-consultation") public String enregistrerParametres(@ModelAttribute("formulaire") ParametreConsultationForm form,HttpSession session,Model model,RedirectAttributes ra){try{service.enregistrerParametres(acheteur(session).getId(),form);ra.addFlashAttribute("succes","Nouveaux seuils enregistrés.");return "redirect:/achat/parametres-consultation";}catch(RuntimeException e){model.addAttribute("erreur",message(e));return "achat/consultations/parametres";}}
 
     private BigDecimal reliquat(DaLigne l){return l.getQuantite().subtract(l.getQuantiteDepuisStock()==null?BigDecimal.ZERO:l.getQuantiteDepuisStock());}
-    private SessionUser magasinier(HttpSession s){Object v=s.getAttribute("user");if(v instanceof SessionUser u && "MAGASINIER".equals(u.getType()))return u;throw new SecurityException("Accès réservé au magasinier.");}
+    /** Guide.md : le contrôle du stock et le dispatch appartiennent au directeur du service achat. */
+    private SessionUser directeurAchat(HttpSession s){Object v=s.getAttribute("user");
+        if(v instanceof SessionUser u && "DIRECTEUR".equals(u.getType()) && service.estDirecteurServiceAchat(u.getId()))return u;
+        throw new SecurityException("Accès réservé au directeur du service achat.");}
     private SessionUser acheteur(HttpSession s){Object v=s.getAttribute("user");if(v instanceof SessionUser u && "ACHETEUR".equals(u.getType()))return u;throw new SecurityException("Accès réservé à l'acheteur.");}
     private SessionUser utilisateurConsultation(HttpSession s){Object v=s.getAttribute("user");if(v instanceof SessionUser u && ("ACHETEUR".equals(u.getType())||"FINANCE".equals(u.getType())||"DEMANDEUR".equals(u.getType())||"DIRECTEUR".equals(u.getType())))return u;throw new SecurityException("Accès réservé au module de consultation.");}
     private boolean peutPrioriserDelai(SessionUser u){return "ACHETEUR".equals(u.getType())||"DEMANDEUR".equals(u.getType())||"DIRECTEUR".equals(u.getType());}

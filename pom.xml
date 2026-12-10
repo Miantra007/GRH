@@ -17,6 +17,11 @@
 
     <properties>
         <java.version>17</java.version>
+        <!-- Le Lombok geré par Spring Boot 3.3.5 (1.18.34) ne supporte pas les JDK recents :
+             son processeur d'annotations echoue sans message et plus aucun getter/setter n'est
+             genere, ce qui fait echouer la compilation sur toutes les entites. 1.18.46 couvre
+             les JDK 17 a 25. Le code reste compile en release 17 (java.version). -->
+        <lombok.version>1.18.46</lombok.version>
     </properties>
 
     <dependencies>
@@ -56,6 +61,23 @@
 
     <build>
         <plugins>
+            <!-- Depuis le JDK 23, javac n'execute plus les processeurs d'annotations
+                 simplement presents sur le classpath : il faut les declarer. Sans cela
+                 Lombok est ignore sans message et la compilation echoue sur toutes les
+                 entites (getters et setters absents). -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                            <version>${lombok.version}</version>
+                        </path>
+                    </annotationProcessorPaths>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>

@@ -17,7 +17,11 @@ public class Proforma {
  @Column(name="date_proforma", nullable=false) private LocalDate dateProforma;
  @Column(name="delai_livraison_jours", nullable=false) private Integer delaiLivraisonJours;
  @Column(name="delai_paiement_jours", nullable=false) private Integer delaiPaiementJours;
- @ManyToOne @JoinColumn(name="id_acheteur", nullable=false) private Responsable acheteur;
+ // Origine du pro-forma : saisi par l'acheteur, OU déposé par le fournisseur lui-même.
+ @ManyToOne @JoinColumn(name="id_acheteur") private Responsable acheteur;
+ @ManyToOne @JoinColumn(name="id_fournisseur_saisie") private Responsable fournisseurSaisie;
  @OneToMany(mappedBy="proforma", cascade=CascadeType.ALL, orphanRemoval=true) private List<ProformaLigne> lignes = new ArrayList<>();
+ /** Vrai si le fournisseur a déposé l'offre depuis son espace. */
+ public boolean deposeParFournisseur() { return fournisseurSaisie != null; }
  public BigDecimal getTotal() { return lignes.stream().map(l -> l.getQuantite().multiply(l.getPrixUnitaire())).reduce(BigDecimal.ZERO, BigDecimal::add); }
 }

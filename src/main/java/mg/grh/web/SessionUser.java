@@ -27,6 +27,7 @@ public class SessionUser implements Serializable {
             case "DEMANDEUR", "ACHETEUR" -> "/achat/demandes";
             case "MAGASINIER" -> "/achat/stock";
             case "COMPTABLE" -> "/achat/factures";
+            case "FOURNISSEUR" -> "/achat/fournisseur/consultations";
             case "CANDIDAT" -> "/candidat/notifications";
             default -> "/login";
         };

@@ -4,4 +4,6 @@ public interface BonCommandeRepository extends JpaRepository<BonCommande,Integer
  List<BonCommande> findAllByOrderByDateBcDesc();
  Optional<BonCommande> findByDemandeAchatId(Integer daId);
  boolean existsByDemandeAchatId(Integer daId);
+ /** Bons de commande adressés à un fournisseur, pour son espace (module 4). */
+ List<BonCommande> findByFournisseurIdOrderByDateBcDesc(Integer fournisseurId);
 }

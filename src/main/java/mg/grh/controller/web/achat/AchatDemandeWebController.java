@@ -35,13 +35,15 @@ public class AchatDemandeWebController {
     public String liste(HttpSession session, Model model) {
         SessionUser user = utilisateurAchat(session);
         model.addAttribute("demandes", service.mesDemandes(user.getId()));
-        model.addAttribute("aValider", service.hmpAValider(user.getId()));
+        model.addAttribute("aValider", service.aValiderParDirecteur(user.getId()));
+        // Le directeur ne saisit pas de DA : son rôle est de valider celles de son département.
+        model.addAttribute("peutCreer", estEmetteur(user));
         return "achat/demandes/liste";
     }
 
     @GetMapping("/nouvelle")
     public String nouvelle(HttpSession session, Model model) {
-        utilisateurAchat(session);
+        emetteur(session);
         DemandeAchatForm form = new DemandeAchatForm(); form.getLignes().add(new DemandeAchatForm.Ligne());
         preparerFormulaire(model, form);
         return "achat/demandes/formulaire";
@@ -50,7 +52,7 @@ public class AchatDemandeWebController {
     @PostMapping
     public String creer(@ModelAttribute("formulaire") DemandeAchatForm form, HttpSession session, Model model, RedirectAttributes ra) {
         try {
-            DemandeAchat da = service.creer(utilisateurAchat(session).getId(), form);
+            DemandeAchat da = service.creer(emetteur(session).getId(), form);
             ra.addFlashAttribute("succes", "La demande " + da.getNumero() + " a été enregistrée en brouillon.");
             return "redirect:/achat/demandes/" + da.getId();
         } catch (RuntimeException e) {
@@ -64,10 +66,12 @@ public class AchatDemandeWebController {
         SessionUser user = utilisateurAchat(session);
         DemandeAchat da = service.trouverAccessible(id, user.getId());
         boolean createur = da.getCreateur().getId().equals(user.getId());
-        boolean chef = da.getDepartement().getResponsable() != null && da.getDepartement().getResponsable().getId().equals(user.getId());
-        model.addAttribute("demande", da); model.addAttribute("peutModifier", createur && da.estBrouillon() && da.getValideurHierarchique() == null);
-        model.addAttribute("peutSoumettre", createur && da.estBrouillon());
-        model.addAttribute("peutValiderHmp", chef && da.estHmp() && da.estBrouillon() && da.getValideurHierarchique() == null && !createur);
+        boolean directeur = da.getDepartement().estDirige(user.getId());
+        model.addAttribute("demande", da);
+        model.addAttribute("peutModifier", createur && da.estBrouillon() && !da.estValideeParDirecteur());
+        model.addAttribute("peutSoumettre", createur && da.estBrouillon() && da.estValideeParDirecteur());
+        model.addAttribute("attenteDirecteur", createur && da.estBrouillon() && !da.estValideeParDirecteur());
+        model.addAttribute("peutValiderDirecteur", directeur && da.estBrouillon() && !da.estValideeParDirecteur() && !createur);
         return "achat/demandes/detail";
     }
 
@@ -76,7 +80,7 @@ public class AchatDemandeWebController {
         try {
             SessionUser user = utilisateurAchat(session);
             DemandeAchat da = service.trouverAccessible(id, user.getId());
-            if (!da.getCreateur().getId().equals(user.getId()) || !da.estBrouillon() || da.getValideurHierarchique() != null) throw new SecurityException("Cette DA ne peut plus être modifiée.");
+            if (!da.getCreateur().getId().equals(user.getId()) || !da.estBrouillon() || da.estValideeParDirecteur()) throw new SecurityException("Cette DA ne peut plus être modifiée.");
             preparerFormulaire(model, versFormulaire(da)); model.addAttribute("demandeId", id);
             return "achat/demandes/formulaire";
         } catch (RuntimeException e) { ra.addFlashAttribute("erreur", message(e)); return "redirect:/achat/demandes/" + id; }
@@ -94,9 +98,9 @@ public class AchatDemandeWebController {
         }
     }
 
-    @PostMapping("/{id}/validation-hierarchique")
-    public String validerHmp(@PathVariable Integer id, HttpSession session, RedirectAttributes ra) {
-        try { service.validerHmp(id, utilisateurAchat(session).getId()); ra.addFlashAttribute("succes", "Validation hiérarchique enregistrée. Le demandeur peut maintenant soumettre la DA."); }
+    @PostMapping("/{id}/validation-directeur")
+    public String validerParDirecteur(@PathVariable Integer id, HttpSession session, RedirectAttributes ra) {
+        try { service.validerParDirecteur(id, utilisateurAchat(session).getId()); ra.addFlashAttribute("succes", "Validation du directeur enregistrée. Le demandeur peut maintenant soumettre la DA."); }
         catch (RuntimeException e) { ra.addFlashAttribute("erreur", message(e)); }
         return "redirect:/achat/demandes/" + id;
     }
@@ -110,7 +114,11 @@ public class AchatDemandeWebController {
 
     private void preparerFormulaire(Model model, DemandeAchatForm form) {
         model.addAttribute("formulaire", form); model.addAttribute("types", typeRepo.findAll());
-        model.addAttribute("departements", departementRepo.findAll()); model.addAttribute("centres", centreRepo.findAll());
+        // Seuls les départements ayant un directeur peuvent recevoir une DA : sans directeur,
+        // personne ne pourrait la valider (elle resterait invisible côté validation).
+        model.addAttribute("departements", departementRepo.findAll().stream()
+                .filter(d -> d.getDirecteur() != null).toList());
+        model.addAttribute("centres", centreRepo.findAll());
         model.addAttribute("articles", articleRepo.findAll().stream().filter(a -> Boolean.TRUE.equals(a.getActif()))
                 .sorted(Comparator.comparing(a -> a.getDesignation(), Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))).toList());
     }
@@ -124,6 +132,15 @@ public class AchatDemandeWebController {
         Object value = session.getAttribute("user");
         if (value instanceof SessionUser user && ("DEMANDEUR".equals(user.getType()) || "ACHETEUR".equals(user.getType()) || "DIRECTEUR".equals(user.getType()))) return user;
         throw new SecurityException("Accès réservé aux utilisateurs du module Achat.");
+    }
+    /** La saisie d'une DA est réservée à l'émetteur (demandeur / acheteur). Le directeur, lui, valide. */
+    private SessionUser emetteur(HttpSession session) {
+        SessionUser user = utilisateurAchat(session);
+        if (!estEmetteur(user)) throw new SecurityException("Le directeur ne saisit pas de demande d'achat : il valide celles de son département.");
+        return user;
+    }
+    private boolean estEmetteur(SessionUser user) {
+        return "DEMANDEUR".equals(user.getType()) || "ACHETEUR".equals(user.getType());
     }
     private String message(RuntimeException e) { return e.getMessage() == null ? "Une erreur est survenue." : e.getMessage(); }
 }

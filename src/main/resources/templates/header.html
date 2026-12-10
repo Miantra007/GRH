@@ -96,6 +96,9 @@
                     <a class="sidebar-link" th:href="@{/achat/demandes}"
                        th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/demandes')} ? 'active'">
                         <i class="fa-solid fa-cart-shopping"></i><span>Demandes d’achat</span></a>
+                    <a class="sidebar-link" th:if="${estDirecteurAchat}" th:href="@{/achat/stock}"
+                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/stock')} ? 'active'">
+                        <i class="fa-solid fa-boxes-stacked"></i><span>Contrôle du stock</span></a>
                     <a class="sidebar-link" th:href="@{/achat/validation}"><i class="fa-solid fa-clipboard-check"></i><span>Validation des achats</span></a>
                     <a class="sidebar-link" th:href="@{/achat/commandes}"><i class="fa-solid fa-file-invoice"></i><span>Bons de commande</span></a>
                 </th:block>
@@ -123,12 +126,20 @@
 
                 <th:block th:if="${session.user.type == 'MAGASINIER'}">
                     <div class="nav-section">Achats</div>
-                    <a class="sidebar-link" th:href="@{/achat/stock}"
-                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/stock')} ? 'active'">
-                        <i class="fa-solid fa-boxes-stacked"></i><span>Contrôle du stock</span></a>
                     <a class="sidebar-link" th:href="@{/achat/receptions}"
                        th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/receptions')} ? 'active'">
                         <i class="fa-solid fa-truck-ramp-box"></i><span>Réceptions et RAL</span></a>
+                </th:block>
+
+                <!-- ---------- Fournisseur (modules 2 et 4) ---------- -->
+                <th:block th:if="${session.user.type == 'FOURNISSEUR'}">
+                    <div class="nav-section">Mon espace fournisseur</div>
+                    <a class="sidebar-link" th:href="@{/achat/fournisseur/consultations}"
+                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/fournisseur/consultations')} ? 'active'">
+                        <i class="fa-solid fa-file-signature"></i><span>Consultations en cours</span></a>
+                    <a class="sidebar-link" th:href="@{/achat/fournisseur/commandes}"
+                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/fournisseur/commandes')} ? 'active'">
+                        <i class="fa-solid fa-file-invoice"></i><span>Mes bons de commande</span></a>
                 </th:block>
 
                 <!-- ---------- Comptable (module 7 : facture et rapprochement) ---------- -->
@@ -198,6 +209,8 @@
                         <th:block th:case="'DEMANDEUR'">Demandeur</th:block>
                         <th:block th:case="'ACHETEUR'">Acheteur</th:block>
                         <th:block th:case="'MAGASINIER'">Magasinier</th:block>
+                        <th:block th:case="'COMPTABLE'">Comptable</th:block>
+                        <th:block th:case="'FOURNISSEUR'">Fournisseur</th:block>
                         <th:block th:case="*">Candidat</th:block>
                     </small>
                 </span>
@@ -223,6 +236,8 @@
                 <th:block th:case="'DEMANDEUR'">Espace demandes d’achat</th:block>
                 <th:block th:case="'ACHETEUR'">Espace achats</th:block>
                 <th:block th:case="'MAGASINIER'">Espace magasin</th:block>
+                <th:block th:case="'COMPTABLE'">Espace comptabilité</th:block>
+                <th:block th:case="'FOURNISSEUR'">Espace fournisseur</th:block>
                 <th:block th:case="*">Espace candidat</th:block>
             </div>
             <div class="topbar-actions">

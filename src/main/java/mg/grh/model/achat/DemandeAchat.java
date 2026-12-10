@@ -28,8 +28,12 @@ public class DemandeAchat {
     @Column(name = "date_creation", nullable = false) private LocalDateTime dateCreation;
     @Column(name = "date_soumission") private LocalDateTime dateSoumission;
     @ManyToOne @JoinColumn(name = "id_priorite_choix", nullable = false) private PrioriteChoix prioriteChoix;
+    // Colonnes héritées : la validation fait foi dans directeur / dateValidationDirecteur.
     @ManyToOne @JoinColumn(name = "id_valideur_hierarchique") private Responsable valideurHierarchique;
     @Column(name = "date_validation_hierarchique") private LocalDateTime dateValidationHierarchique;
+    /** Directeur du département demandeur qui a validé la DA (module 1, toutes DA : MP et HMP). */
+    @ManyToOne @JoinColumn(name = "id_directeur") private Responsable directeur;
+    @Column(name = "date_validation_directeur") private LocalDateTime dateValidationDirecteur;
     @ManyToOne @JoinColumn(name = "id_proforma_propose") private Proforma proformaPropose;
     @ManyToOne @JoinColumn(name = "id_proforma_retenu") private Proforma proformaRetenu;
     @ManyToOne @JoinColumn(name = "id_decideur_choix") private Responsable decideurChoix;
@@ -39,4 +43,6 @@ public class DemandeAchat {
     @OrderBy("id ASC") private List<DaLigne> lignes = new ArrayList<>();
     public boolean estHmp() { return typeDemande != null && "HMP".equals(typeDemande.getLibelle()); }
     public boolean estBrouillon() { return statutDa != null && "BROUILLON".equals(statutDa.getLibelle()); }
+    /** Vrai dès que le directeur du département a validé la demande. */
+    public boolean estValideeParDirecteur() { return directeur != null && dateValidationDirecteur != null; }
 }

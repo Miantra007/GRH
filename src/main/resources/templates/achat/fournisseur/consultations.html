@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Consultations en cours')}"></head>
+<body>
+<header th:replace="~{header :: nav}"></header>
+<main class="container-xl py-4">
+
+  <div class="page-header mb-4">
+    <h1>Consultations en cours</h1>
+    <p class="text-muted mb-0">
+      Bonjour <strong th:text="${fournisseur.nom}"></strong>. Voici les besoins pour lesquels le service
+      achat attend une offre. Déposez votre pro-forma : prix par article, délai de livraison et délai de paiement.
+    </p>
+  </div>
+
+  <div th:replace="~{fragments :: messages}"></div>
+
+  <section class="card-grh p-0 overflow-hidden">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Consultation</th>
+            <th>Articles à fournir</th>
+            <th>Date souhaitée</th>
+            <th>Mon offre</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="da : ${demandes}">
+            <td class="fw-semibold" th:text="${da.numero}"></td>
+            <td th:text="${#lists.size(da.lignes)}"></td>
+            <td th:text="${#temporals.format(da.dateSouhaitee, 'dd/MM/yyyy')}"></td>
+            <td>
+              <span th:if="${mesOffres.containsKey(da.id)}" class="badge text-bg-success">
+                Déposée le <span th:text="${#temporals.format(mesOffres[da.id].dateProforma, 'dd/MM/yyyy')}"></span>
+              </span>
+              <span th:unless="${mesOffres.containsKey(da.id)}" class="badge text-bg-warning">À déposer</span>
+            </td>
+            <td class="text-end">
+              <a class="btn btn-sm btn-outline-primary" th:href="@{/achat/fournisseur/consultations/{id}(id=${da.id})}"
+                 th:text="${mesOffres.containsKey(da.id)} ? 'Voir mon offre' : 'Déposer mon offre'">Déposer</a>
+            </td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(demandes)}">
+            <td colspan="5" class="text-center text-muted py-4">Aucune consultation ouverte pour le moment.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <p class="text-muted small mt-3">
+    Les offres des autres fournisseurs ne sont pas visibles depuis cet espace. Le service achat compare
+    les offres et la direction générale choisit.
+  </p>
+
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

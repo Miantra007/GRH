@@ -19,7 +19,9 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-/** Workflow du module 1 : brouillon, validation hiérarchique HMP, puis soumission. */
+/** Workflow du module 1 : brouillon, validation par le directeur du département, puis soumission.
+ *  Guide.md : le responsable du département émet la demande, le directeur du département la valide.
+ *  La validation vaut pour toutes les DA, MP comme HMP. */
 @Service
 public class DemandeAchatService {
     private final DemandeAchatRepository demandeRepo;
@@ -45,21 +47,48 @@ public class DemandeAchatService {
         return demandeRepo.findByCreateurIdOrderByDateCreationDesc(responsableId);
     }
 
+    /** Les DA en brouillon des départements que ce responsable dirige, en attente de sa validation. */
     @Transactional(readOnly = true)
-    public List<DemandeAchat> hmpAValider(Integer responsableId) {
-        return demandeRepo.findByDepartementResponsableIdAndTypeDemandeLibelleAndStatutDaLibelleOrderByDateCreationAsc(
-                responsableId, "HMP", "BROUILLON").stream()
-                .filter(da -> da.getValideurHierarchique() == null).toList();
+    public List<DemandeAchat> aValiderParDirecteur(Integer directeurId) {
+        return demandeRepo.findByDepartementDirecteurIdAndStatutDaLibelleOrderByDateCreationAsc(directeurId, "BROUILLON")
+                .stream()
+                .filter(da -> !da.estValideeParDirecteur())
+                .filter(da -> !da.getCreateur().getId().equals(directeurId))
+                .toList();
+    }
+
+    /** Vrai si ce responsable est le directeur du département qui porte la fonction achat. */
+    @Transactional(readOnly = true)
+    public boolean estDirecteurServiceAchat(Integer responsableId) {
+        return departementRepo.findFirstByEstServiceAchatTrue()
+                .map(dept -> dept.estDirige(responsableId))
+                .orElse(false);
     }
 
     @Transactional(readOnly = true)
     public DemandeAchat trouverAccessible(Integer daId, Integer responsableId) {
         DemandeAchat da = trouver(daId);
-        boolean createur = da.getCreateur().getId().equals(responsableId);
-        boolean chef = da.getDepartement().getResponsable() != null
-                && da.getDepartement().getResponsable().getId().equals(responsableId);
-        if (!createur && !chef) throw new SecurityException("Vous n'avez pas accès à cette demande d'achat.");
+        if (!peutConsulter(da, responsableId)) throw new SecurityException("Vous n'avez pas accès à cette demande d'achat.");
+        chargerLignes(da);
         return da;
+    }
+
+    /** spring.jpa.open-in-view est désactivé : les lignes et leur article doivent être chargés
+     *  dans la transaction, sinon la page de détail échoue sur une collection lazy détachée. */
+    private void chargerLignes(DemandeAchat da) {
+        da.getLignes().forEach(ligne -> {
+            if (ligne.getArticle() != null && ligne.getArticle().getUnite() != null) {
+                ligne.getArticle().getUnite().getCode();
+            }
+        });
+    }
+
+    /** Le créateur, le directeur du département demandeur, et le directeur du service achat
+     *  qui reçoit toutes les demandes (Guide.md). */
+    private boolean peutConsulter(DemandeAchat da, Integer responsableId) {
+        return da.getCreateur().getId().equals(responsableId)
+                || da.getDepartement().estDirige(responsableId)
+                || estDirecteurServiceAchat(responsableId);
     }
 
     @Transactional
@@ -84,25 +113,29 @@ public class DemandeAchatService {
     public DemandeAchat modifier(Integer daId, Integer createurId, DemandeAchatForm formulaire) {
         DemandeAchat da = trouver(daId);
         verifierCreateurEtBrouillon(da, createurId);
-        if (da.getValideurHierarchique() != null) {
-            throw new IllegalStateException("La DA a déjà été validée par le chef hiérarchique et ne peut plus être modifiée.");
+        if (da.estValideeParDirecteur()) {
+            throw new IllegalStateException("La DA a déjà été validée par le directeur du département et ne peut plus être modifiée.");
         }
         appliquerFormulaire(da, formulaire);
         return demandeRepo.save(da);
     }
 
+    /** Validation par le directeur du département demandeur. Vaut pour toute DA, MP comme HMP. */
     @Transactional
-    public void validerHmp(Integer daId, Integer chefId) {
+    public void validerParDirecteur(Integer daId, Integer directeurId) {
         DemandeAchat da = trouver(daId);
-        if (!da.estHmp() || !da.estBrouillon()) throw new IllegalStateException("Seule une DA HMP en brouillon peut être validée hiérarchiquement.");
-        Responsable chef = responsable(chefId);
-        if (da.getCreateur().getId().equals(chefId)) throw new SecurityException("Le créateur ne peut pas valider sa propre DA.");
-        if (da.getDepartement().getResponsable() == null || !chefId.equals(da.getDepartement().getResponsable().getId())) {
-            throw new SecurityException("Vous n'êtes pas le chef du département demandeur.");
+        if (!da.estBrouillon()) throw new IllegalStateException("Seule une DA en brouillon peut être validée par le directeur.");
+        if (da.estValideeParDirecteur()) throw new IllegalStateException("Cette DA a déjà été validée par le directeur du département.");
+        if (da.getCreateur().getId().equals(directeurId)) throw new SecurityException("Le créateur ne peut pas valider sa propre DA.");
+        if (da.getDepartement().getDirecteur() == null) {
+            throw new IllegalStateException("Le département « " + da.getDepartement().getNomDept() + " » n'a pas de directeur. Renseignez-le avant toute validation.");
         }
-        if (da.getValideurHierarchique() != null) throw new IllegalStateException("Cette DA a déjà été validée hiérarchiquement.");
-        da.setValideurHierarchique(chef);
-        da.setDateValidationHierarchique(LocalDateTime.now());
+        if (!da.getDepartement().estDirige(directeurId)) {
+            throw new SecurityException("Vous n'êtes pas le directeur du département demandeur.");
+        }
+        verifierComplete(da);
+        da.setDirecteur(responsable(directeurId));
+        da.setDateValidationDirecteur(LocalDateTime.now());
         demandeRepo.save(da);
     }
 
@@ -111,11 +144,12 @@ public class DemandeAchatService {
         DemandeAchat da = trouver(daId);
         verifierCreateurEtBrouillon(da, createurId);
         verifierComplete(da);
-        if (da.estHmp() && (da.getValideurHierarchique() == null || da.getDateValidationHierarchique() == null)) {
-            throw new IllegalStateException("La DA HMP doit être validée par le chef hiérarchique avant sa soumission.");
+        if (!da.estValideeParDirecteur()) {
+            throw new IllegalStateException("La DA doit être validée par le directeur du département avant sa soumission.");
         }
         da.setStatutDa(statut("SOUMIS"));
         da.setDateSoumission(LocalDateTime.now());
+        // Après soumission, la DA part au directeur du service achat (module 2).
         demandeRepo.save(da);
     }
 
