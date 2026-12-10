@@ -176,6 +176,9 @@
                     <a class="sidebar-link" th:href="@{/achat/factures/parametres}"
                        th:classappend="${uriCourante == '/achat/factures/parametres'} ? 'active'">
                         <i class="fa-solid fa-sliders"></i><span>Tolérances facture</span></a>
+                    <a class="sidebar-link" th:href="@{/achat/paiements}"
+                       th:classappend="${uriCourante != null and #strings.startsWith(uriCourante, '/achat/paiements')} ? 'active'">
+                        <i class="fa-solid fa-money-bill-transfer"></i><span>Paiements fournisseurs</span></a>
                 </th:block>
 
                 <!-- ---------- Candidat ---------- -->

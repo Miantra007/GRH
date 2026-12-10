@@ -69,13 +69,24 @@ public class FactureAchatService {
         return factureRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("Facture fournisseur introuvable."));
     }
 
+    @Transactional(readOnly = true)
+    public List<FactureFournisseur> facturesFournisseur(Integer fournisseurId) {
+        return factureRepo.findByFournisseurIdOrderByDateFactureDescIdDesc(fournisseurId);
+    }
+
     /** Un BC n'est facturable qu'à partir du moment où une réception a été validée (pièce n°2). */
     @Transactional(readOnly = true)
     public List<BonCommande> commandesFacturables() {
         return bcRepo.findAllByOrderByDateBcDesc().stream()
-                .filter(bc -> brRepo.existsByBonCommandeIdAndStatutBrLibelle(bc.getId(), "VALIDE"))
+                .filter(bc -> brRepo.existeReceptionValideeAvecBl(bc.getId()))
                 .toList();
     }
+
+    @Transactional(readOnly = true)
+    public boolean aReceptionValideeAvecBl(Integer bcId) { return brRepo.existeReceptionValideeAvecBl(bcId); }
+
+    @Transactional(readOnly = true)
+    public List<BonReception> receptionsDuBc(Integer bcId) { return brRepo.findByBonCommandeIdOrderByIdAsc(bcId); }
 
     /** 7.3 : tolérances en vigueur ; la ligne la plus récente fait foi, sinon tolérance nulle. */
     @Transactional(readOnly = true)
@@ -128,11 +139,31 @@ public class FactureAchatService {
 
     /** 7.1 et 7.7 : enregistre la facture du fournisseur, sans doublon et sans dépasser le facturable. */
     @Transactional
-    public FactureFournisseur enregistrer(Integer comptableId, FactureForm form) {
+    public FactureFournisseur enregistrer(Integer comptableId, FactureForm form, String documentPath) {
+        if (documentPath == null || documentPath.isBlank()) throw new IllegalArgumentException("Le PDF original de la facture est obligatoire.");
+        return enregistrerInterne(form, responsable(comptableId), documentPath, true);
+    }
+
+    /** Supplier portal submission: invoice belongs to the authenticated supplier's BC and may arrive before the BR. */
+    @Transactional
+    public FactureFournisseur enregistrerFournisseur(Integer fournisseurId, FactureForm form, String documentPath) {
         if (form == null || form.getBcId() == null) throw new IllegalArgumentException("Le bon de commande est obligatoire.");
         BonCommande bc = commande(form.getBcId());
-        if (!brRepo.existsByBonCommandeIdAndStatutBrLibelle(bc.getId(), "VALIDE"))
-            throw new IllegalStateException("Aucune réception validée sur ce BC : il n'y a rien de facturable.");
+        if (bc.getFournisseur() == null || !bc.getFournisseur().getId().equals(fournisseurId))
+            throw new SecurityException("Ce bon de commande n'appartient pas au fournisseur connecté.");
+        if (bc.getDateEnvoi() == null) throw new IllegalStateException("Le bon de commande n'a pas encore été envoyé au fournisseur.");
+        if (documentPath == null || documentPath.isBlank()) throw new IllegalArgumentException("Le PDF original de la facture est obligatoire.");
+        enregistrerInterne(form, null, documentPath, false);
+        return factureRepo.findByFournisseurIdOrderByDateFactureDescIdDesc(fournisseurId).stream()
+                .filter(f -> f.getNumeroFacture().equals(form.getNumeroFacture().trim())).findFirst()
+                .orElseThrow(() -> new IllegalStateException("La facture fournisseur n'a pas pu être retrouvée."));
+    }
+
+    private FactureFournisseur enregistrerInterne(FactureForm form, Responsable comptable, String documentPath, boolean receptionObligatoire) {
+        if (form == null || form.getBcId() == null) throw new IllegalArgumentException("Le bon de commande est obligatoire.");
+        BonCommande bc = commande(form.getBcId());
+        if (receptionObligatoire && !brRepo.existeReceptionValideeAvecBl(bc.getId()))
+            throw new IllegalStateException("Aucune réception validée avec son bon de livraison sur ce BC : il n'y a rien de facturable.");
         if (form.getNumeroFacture() == null || form.getNumeroFacture().isBlank())
             throw new IllegalArgumentException("Le numéro de la facture du fournisseur est obligatoire.");
         String numero = form.getNumeroFacture().trim();
@@ -158,7 +189,8 @@ public class FactureAchatService {
         facture.setBonCommande(bc);
         facture.setDateFacture(form.getDateFacture());
         facture.setDateEcheance(form.getDateEcheance());
-        facture.setComptable(responsable(comptableId));
+        facture.setComptable(comptable);
+        facture.setDocumentPath(documentPath);
         facture.setStatutRapprochement(statutRapprochement("A_RAPPROCHER"));
         facture.setStatutPaiement(statutPaiement("A_PAYER"));
         facture.setAnnulee(false);
@@ -179,9 +211,18 @@ public class FactureAchatService {
                     + " est absente de la version courante du BC.");
             BigDecimal prix = saisie.getPrixUnitaire() == null ? lv.getPrixUnitaire() : saisie.getPrixUnitaire();
             if (prix.signum() < 0) throw new IllegalArgumentException("Le prix unitaire facturé ne peut pas être négatif.");
+            if (!receptionObligatoire) {
+                BigDecimal dejaSoumise = factureLigneRepo.cumulDejaFacture(ligne.getId(), -1);
+                BigDecimal commandee = lv.getQuantite();
+                if (quantite.add(dejaSoumise).compareTo(commandee) > 0)
+                    throw new IllegalArgumentException("La quantité facturée dépasse la quantité restante du bon de commande pour " + ligne.getArticle().getDesignation() + ".");
+            }
             // 7.6 : taux de TVA figé sur la ligne, pour conserver l'historique
             TauxTva tva = saisie.getTauxTvaId() == null ? lv.getTauxTva()
                     : tvaRepo.findById(saisie.getTauxTvaId()).orElseThrow(() -> new ResourceNotFoundException("Taux de TVA introuvable."));
+            if (tva.getDateDebut().isAfter(form.getDateFacture())
+                    || (tva.getDateFin() != null && tva.getDateFin().isBefore(form.getDateFacture())))
+                throw new IllegalArgumentException("Le taux de TVA sélectionné n'était pas en vigueur à la date de facture.");
 
             FactureLigne fl = new FactureLigne();
             fl.setFacture(facture); fl.setBonCommande(bc); fl.setBcLigne(ligne);
@@ -201,6 +242,8 @@ public class FactureAchatService {
     @Transactional
     public boolean rapprocher(Integer factureId, Integer acteurId) {
         FactureFournisseur facture = facture(factureId);
+        if (!aReceptionValideeAvecBl(facture.getBonCommande().getId()))
+            throw new IllegalStateException("Le rapprochement attend un bon de réception validé, lié au BL fournisseur.");
         if (Boolean.TRUE.equals(facture.getAnnulee())) throw new IllegalStateException("Cette facture est annulée.");
         if (facture.estException())
             throw new IllegalStateException("Cette facture a été passée en exception motivée : un nouveau rapprochement n'est plus possible.");
@@ -292,12 +335,14 @@ public class FactureAchatService {
             BcLigneVersion lv = version.get(bcLigneId);
             BigDecimal qteCommandee = lv == null ? BigDecimal.ZERO : lv.getQuantite();
             BigDecimal prixBc = lv == null ? BigDecimal.ZERO : lv.getPrixUnitaire();
+            BigDecimal tauxTvaBc = lv == null || lv.getTauxTva() == null ? BigDecimal.ZERO : lv.getTauxTva().getTaux();
             // pièce n°2 : ce qui est réellement arrivé ET accepté
             BigDecimal qteAcceptee = brLigneRepo.cumulAccepte(bcLigneId);
             // 7.7 : ce que les autres factures du BC consomment déjà
             BigDecimal dejaFacturee = factureLigneRepo.cumulDejaFacture(bcLigneId, facture.getId());
             BigDecimal facturable = qteAcceptee.subtract(dejaFacturee).max(BigDecimal.ZERO);
             BigDecimal facturee = fl.getQuantiteFacturee();
+            boolean alerteTva = fl.getTauxTvaApplique().compareTo(tauxTvaBc) != 0;
 
             // --- écart de quantité (7.2 / 7.3)
             BigDecimal ecartQte = facturee.subtract(facturable);
@@ -329,6 +374,11 @@ public class FactureAchatService {
                 String prix = article + " : prix facturé " + normaliser(fl.getPrixUnitaire()) + " contre " + normaliser(prixBc)
                         + " au BC (écart " + normaliser(ecartPrixPct) + " % > tolérance " + normaliser(tolPrix) + " %)";
                 motif = motif == null ? prix : motif + " ; " + prix;
+            }
+            if (alerteTva) {
+                String tva = article + " : TVA facturée " + normaliser(fl.getTauxTvaApplique())
+                        + " % contre " + normaliser(tauxTvaBc) + " % au BC";
+                motif = motif == null ? tva : motif + " ; " + tva;
             }
             if (motif != null) motifs.add(motif);
 

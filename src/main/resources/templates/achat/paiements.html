@@ -14,10 +14,11 @@
     <section class="card shadow-sm mb-4">
         <div class="card-header bg-white"><h2 class="h5 mb-0">Enregistrer un règlement</h2></div>
         <div class="card-body">
-            <form method="post" th:action="@{/finance/achats/paiements}" th:object="${formulaire}">
+            <form method="post" enctype="multipart/form-data" th:action="@{/achat/paiements}" th:object="${formulaire}">
                 <div class="row g-3 mb-3">
                     <div class="col-md-3"><label class="form-label" for="datePaiement">Date du paiement</label><input class="form-control" id="datePaiement" type="date" th:field="*{datePaiement}" required></div>
                     <div class="col-md-3"><label class="form-label" for="mode">Mode de paiement</label><select class="form-select" id="mode" th:field="*{idModePaiement}" required><option value="">Choisir…</option><option th:each="mode : ${modes}" th:value="${mode.id_mode_paiement}" th:text="${mode.libelle}"></option></select></div>
+                    <div class="col-md-6"><label class="form-label" for="justificatif">Justificatif (PDF, JPEG ou PNG, 10 Mo maximum)</label><input class="form-control" id="justificatif" name="justificatif" type="file" accept="application/pdf,image/jpeg,image/png" required></div>
                     <div class="col-md-6"><label class="form-label" for="reference">Référence bancaire / pièce (facultatif)</label><input class="form-control" id="reference" th:field="*{reference}" maxlength="80"></div>
                 </div>
                 <div class="table-responsive">
@@ -46,9 +47,9 @@
 
     <section class="card shadow-sm">
         <div class="card-header bg-white"><h2 class="h5 mb-0">Derniers paiements enregistrés</h2></div>
-        <div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>N° paiement</th><th>Date</th><th>Fournisseur</th><th>Mode / référence</th><th>Enregistré par</th><th class="text-end">Montant</th></tr></thead>
-            <tbody><tr th:each="p : ${historique}"><td th:text="${p.numero}"></td><td th:text="${#dates.format(p.date_paiement, 'dd/MM/yyyy')}"></td><td th:text="${p.fournisseur}"></td><td><span th:text="${p.mode}"></span><small class="d-block text-secondary" th:text="${p.reference != null ? p.reference : '—'}"></small></td><td th:text="${p.responsable}"></td><td class="text-end" th:text="${#numbers.formatDecimal(p.montant, 1, 'POINT', 2, 'COMMA')}"></td></tr>
-            <tr th:if="${#lists.isEmpty(historique)}"><td colspan="6" class="text-center text-secondary py-3">Aucun paiement enregistré.</td></tr></tbody>
+        <div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>N° paiement</th><th>Date</th><th>Fournisseur</th><th>Mode / référence</th><th>Enregistré par</th><th class="text-end">Montant</th><th>Justificatif</th></tr></thead>
+            <tbody><tr th:each="p : ${historique}"><td th:text="${p.numero}"></td><td th:text="${#dates.format(p.date_paiement, 'dd/MM/yyyy')}"></td><td th:text="${p.fournisseur}"></td><td><span th:text="${p.mode}"></span><small class="d-block text-secondary" th:text="${p.reference != null ? p.reference : '—'}"></small></td><td th:text="${p.responsable}"></td><td class="text-end" th:text="${#numbers.formatDecimal(p.montant, 1, 'POINT', 2, 'COMMA')}"></td><td><a th:if="${p.justificatif_path != null}" th:href="@{/achat/paiements/{id}/justificatif(id=${p.id_paiement})}">Justificatif</a></td></tr>
+            <tr th:if="${#lists.isEmpty(historique)}"><td colspan="7" class="text-center text-secondary py-3">Aucun paiement enregistré.</td></tr></tbody>
         </table></div>
     </section>
 </main>

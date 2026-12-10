@@ -145,6 +145,23 @@ corrigés pour que les modules 6 et 7 soient utilisables :
 - Les écrans n’ont pas pu être parcourus dans le navigateur : la base `grh` n’était pas accessible depuis cet
   environnement (authentification `postgres` refusée).
 
+## Facture fournisseur et paiement — compléments
+
+- Depuis son BC envoyé, le fournisseur peut transmettre sa facture officielle et son PDF original, avec les lignes,
+  quantités, prix, taux de TVA et dates. Le numéro est contrôlé contre les doublons fournisseur.
+- Une facture fournisseur peut être transmise avant la réception. Elle reste `A_RAPPROCHER` et le paiement demeure
+  impossible jusqu’à l’existence d’un BR validé lié à son BL. Le rapprochement affiche aussi les BR/BL rattachés au BC.
+- Le taux de TVA est figé sur chaque ligne, doit être en vigueur à la date de facture et est comparé au taux du BC.
+  Un écart de taux bloque le rapprochement. La facture originale peut aussi être jointe par le Comptable.
+- Le paiement est réservé au rôle Finance (`/achat/paiements`). Il reste partiel ou complet, ne prend que les factures
+  `CONFORME` ou passées en exception motivée, conserve son justificatif et met à jour `A_PAYER`,
+  `PARTIELLEMENT_PAYEE` ou `SOLDEE`.
+- Les avoirs émis par le fournisseur sont enregistrés par Finance avec leur PDF, HT, TVA, date et motif. Le TTC de
+  l'avoir diminue le solde à payer ; le système refuse un avoir qui dépasserait ce solde.
+- Contrôleur déplacé vers `mg.grh.controller.web.achat.PaiementAchatController`.
+- Les évolutions de base sont isolées dans `db/achat/migration_facture_fournisseur_portail.sql`. L’exécuter après
+  `db/achat/achat_schema.sql` sur une nouvelle base, ou après sauvegarde sur une base existante.
+
 ### Note d’environnement
 
 Le projet se compile avec le JDK 17 ou 21. Avec le JDK 25 installé par défaut sur ce poste, Lombok 1.18.34 (imposé par

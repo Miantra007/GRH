@@ -14,6 +14,12 @@
 
   <div th:replace="~{fragments :: messages}"></div>
 
+  <div class="d-flex justify-content-end my-3" th:if="${commande.dateEnvoi != null}">
+    <a class="btn btn-primary" th:href="@{/achat/fournisseur/commandes/{id}/facture(id=${commande.id})}">
+      <i class="fa-solid fa-file-invoice-dollar me-1"></i>Transmettre une facture
+    </a>
+  </div>
+
   <div class="card-grh p-4 my-4">
     <dl class="row mb-0">
       <dt class="col-sm-3">Fournisseur</dt>
@@ -51,6 +57,13 @@
         </tbody>
       </table>
     </div>
+  </section>
+
+  <section class="card-grh p-4 mt-4" th:if="${not #lists.isEmpty(factures)}">
+    <h2 class="h5">Factures transmises pour ce BC</h2>
+    <div class="table-responsive"><table class="table mb-0"><thead><tr><th>Numéro</th><th>Date</th><th>Rapprochement</th><th>Paiement</th><th>Document</th></tr></thead>
+      <tbody><tr th:each="f : ${factures}"><td th:text="${f.numeroFacture}"></td><td th:text="${f.dateFacture}"></td><td th:text="${f.statutRapprochement.libelle}"></td><td th:text="${f.statutPaiement.libelle}"></td><td><a th:if="${f.documentPath != null}" th:href="@{/achat/factures/{id}/document(id=${f.id})}">PDF original</a></td></tr></tbody>
+    </table></div>
   </section>
 
   <p class="text-muted small mt-3">

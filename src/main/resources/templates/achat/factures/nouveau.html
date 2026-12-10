@@ -27,7 +27,7 @@
         </p>
     </div>
 
-    <form th:if="${formulaire != null}" method="post" th:action="@{/achat/factures}" th:object="${formulaire}">
+    <form th:if="${formulaire != null}" method="post" enctype="multipart/form-data" th:action="@{/achat/factures}" th:object="${formulaire}">
         <input type="hidden" th:field="*{bcId}">
         <div class="card-grh p-4 mb-3">
             <h2 class="h5 mb-3">En-tête de la facture</h2>
@@ -35,6 +35,10 @@
                 <div class="col-md-4">
                     <label class="form-label">N° de la facture du fournisseur</label>
                     <input class="form-control" th:field="*{numeroFacture}" maxlength="50" required>
+                </div>
+                <div class="col-md-8">
+                    <label class="form-label">Facture originale du fournisseur (PDF, 10 Mo maximum)</label>
+                    <input class="form-control" type="file" name="document" accept="application/pdf,.pdf" required>
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">Date de la facture</label>

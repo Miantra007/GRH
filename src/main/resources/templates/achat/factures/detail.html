@@ -39,10 +39,19 @@
         <div class="row g-3 small">
             <div class="col-md-3"><span class="text-muted d-block">Date de facture</span><strong th:text="${facture.dateFacture}"></strong></div>
             <div class="col-md-3"><span class="text-muted d-block">Échéance</span><strong th:text="${facture.dateEcheance} ?: '—'"></strong></div>
-            <div class="col-md-3"><span class="text-muted d-block">Comptable</span><strong th:text="${facture.comptable.email}"></strong></div>
+                <div class="col-md-3"><span class="text-muted d-block">Transmise par</span><strong th:text="${facture.comptable != null ? facture.comptable.email : 'Fournisseur'}"></strong></div>
+                <div class="col-md-3" th:if="${facture.documentPath != null}"><span class="text-muted d-block">Document original</span><a th:href="@{/achat/factures/{id}/document(id=${facture.id})}">Télécharger le PDF</a></div>
             <div class="col-md-3"><span class="text-muted d-block">Tolérances appliquées</span>
                 <strong>prix <span th:text="${resultat.tolerancePrixPct}"></span> % · qté <span th:text="${resultat.toleranceQtePct}"></span> %</strong></div>
         </div>
+    </div>
+
+    <div class="card-grh p-4 mb-4">
+        <h2 class="h5">Bons de réception et BL associés au BC</h2>
+        <div class="table-responsive"><table class="table mb-0"><thead><tr><th>BR</th><th>BL fournisseur</th><th>Date réception</th><th>État</th><th>Magasinier</th></tr></thead>
+            <tbody><tr th:each="r : ${receptions}"><td th:text="${r.numero}"></td><td th:text="${r.bonLivraison != null ? r.bonLivraison.numeroBlFournisseur : 'BL manquant'}"></td><td th:text="${r.dateReception}"></td><td th:text="${r.statutBr.libelle}"></td><td th:text="${r.magasinier.email}"></td></tr>
+            <tr th:if="${#lists.isEmpty(receptions)}"><td colspan="5" class="text-muted">Aucune réception enregistrée.</td></tr></tbody>
+        </table></div>
     </div>
 
     <div class="card-grh p-0 overflow-hidden mb-4">
@@ -112,6 +121,28 @@
             </div>
         </div>
     </div>
+
+    <section class="card-grh p-4 mb-4">
+        <h2 class="h5">Avoirs fournisseur</h2>
+        <p class="small text-muted">Les avoirs originaux réduisent le solde dû avec leur TVA historisée.</p>
+        <div class="table-responsive" th:if="${not #lists.isEmpty(avoirs)}"><table class="table"><thead><tr><th>Numéro</th><th>Date</th><th>HT</th><th>TVA</th><th>TTC déduit</th><th>Motif</th><th>Document</th></tr></thead>
+            <tbody><tr th:each="a : ${avoirs}"><td th:text="${a.numero}"></td><td th:text="${a.date_avoir}"></td><td th:text="${a.montant_ht}"></td><td th:text="${a.montant_tva}"></td><td th:text="${a.montant_ttc}"></td><td th:text="${a.motif ?: '—'}"></td><td><a th:if="${a.document_path != null}" th:href="@{/achat/factures/{id}/avoirs/{avoirId}/document(id=${facture.id},avoirId=${a.id_avoir})}">PDF original</a></td></tr></tbody>
+        </table></div>
+        <p class="small text-muted" th:if="${#lists.isEmpty(avoirs)}">Aucun avoir enregistré.</p>
+        <form class="border-top pt-3 mt-3" th:if="${peutCreerAvoir}" method="post" enctype="multipart/form-data"
+              th:action="@{/achat/factures/{id}/avoirs(id=${facture.id})}" th:object="${avoirForm}">
+            <h3 class="h6">Enregistrer un avoir reçu du fournisseur</h3>
+            <div class="row g-3">
+                <div class="col-md-3"><label class="form-label">N° avoir</label><input class="form-control" th:field="*{numero}" maxlength="30" required></div>
+                <div class="col-md-3"><label class="form-label">Date</label><input class="form-control" type="date" th:field="*{dateAvoir}" required></div>
+                <div class="col-md-3"><label class="form-label">Montant HT</label><input class="form-control" type="number" min="0.01" step="0.01" th:field="*{montantHt}" required></div>
+                <div class="col-md-3"><label class="form-label">TVA</label><select class="form-select" th:field="*{tauxTvaId}" required><option value="">Choisir</option><option th:each="t : ${tauxTvaAvoir}" th:value="${t.id}" th:text="${t.libelle+' ('+t.taux+' %)'}"></option></select></div>
+                <div class="col-md-6"><label class="form-label">Motif</label><input class="form-control" th:field="*{motif}" maxlength="255"></div>
+                <div class="col-md-6"><label class="form-label">PDF original (10 Mo maximum)</label><input class="form-control" type="file" name="document" accept="application/pdf,.pdf" required></div>
+            </div>
+            <button class="btn btn-outline-primary mt-3">Enregistrer l'avoir</button>
+        </form>
+    </section>
 
     <div class="card-grh p-4" th:if="${peutRapprocher or peutResoudre}">
         <h2 class="h5 mb-3">Décision</h2>

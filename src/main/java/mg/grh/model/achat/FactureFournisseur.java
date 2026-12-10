@@ -13,7 +13,9 @@ public class FactureFournisseur {
  @ManyToOne(optional=false) @JoinColumn(name="id_bc",nullable=false) private BonCommande bonCommande;
  @Column(name="date_facture",nullable=false) private LocalDate dateFacture;
  @Column(name="date_echeance") private LocalDate dateEcheance;
- @ManyToOne(optional=false) @JoinColumn(name="id_comptable",nullable=false) private Responsable comptable;
+ /** Null when the invoice was submitted directly by the supplier; set when entered by accounting. */
+ @ManyToOne @JoinColumn(name="id_comptable") private Responsable comptable;
+ @Column(name="document_path", length=500) private String documentPath;
  @ManyToOne(optional=false) @JoinColumn(name="id_statut_rapprochement",nullable=false) private StatutRapprochement statutRapprochement;
  @Column(name="motif_blocage") private String motifBlocage;
  @ManyToOne @JoinColumn(name="id_resp_exception") private Responsable respException;

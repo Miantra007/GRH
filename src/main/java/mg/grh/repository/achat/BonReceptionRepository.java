@@ -4,4 +4,7 @@ public interface BonReceptionRepository extends JpaRepository<BonReception,Integ
  List<BonReception> findAllByOrderByDateReceptionDescIdDesc();
  List<BonReception> findByBonCommandeIdOrderByIdAsc(Integer bcId);
  boolean existsByBonCommandeIdAndStatutBrLibelle(Integer bcId,String statut);
+ default boolean existeReceptionValideeAvecBl(Integer bcId) {
+  return findByBonCommandeIdOrderByIdAsc(bcId).stream().anyMatch(br -> br.estValide() && br.getBonLivraison() != null);
+ }
 }

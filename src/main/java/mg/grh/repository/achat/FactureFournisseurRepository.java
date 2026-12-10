@@ -5,4 +5,5 @@ public interface FactureFournisseurRepository extends JpaRepository<FactureFourn
  List<FactureFournisseur> findByBonCommandeIdOrderByIdAsc(Integer bcId);
  /** 7.7 : pas de doublon de facture pour un même fournisseur. */
  boolean existsByFournisseurIdAndNumeroFacture(Integer fournisseurId,String numeroFacture);
+ List<FactureFournisseur> findByFournisseurIdOrderByDateFactureDescIdDesc(Integer fournisseurId);
 }
