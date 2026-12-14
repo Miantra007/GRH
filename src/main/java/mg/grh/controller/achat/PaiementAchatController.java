@@ -46,6 +46,7 @@ public class PaiementAchatController {
             formulaire.getAffectations().add(affectation);
         }
         model.addAttribute("factures", factures);
+        model.addAttribute("bloquees", service.facturesBloquees());
         model.addAttribute("modes", service.modesPaiement());
         model.addAttribute("historique", service.historique());
         model.addAttribute("formulaire", formulaire);

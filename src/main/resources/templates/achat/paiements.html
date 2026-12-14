@@ -42,10 +42,35 @@
                 </div>
                 <div class="etat-vide" th:if="${#lists.isEmpty(factures)}"><p class="mb-0">Aucune facture avec un montant payable.</p></div>
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
-                    <small class="text-muted">Un paiement concerne un seul fournisseur ; il peut régler plusieurs de ses factures. Pour une facture bloquée, seule la partie non contestée est payable.</small>
+                    <small class="text-muted">Un paiement concerne un seul fournisseur ; il peut régler plusieurs de ses factures. Seules les factures conformes au rapprochement (ou acceptées en exception) sont payables.</small>
                     <button class="btn btn-primary" type="submit" th:disabled="${#lists.isEmpty(factures)}"><i class="fa-solid fa-check me-1"></i>Enregistrer le paiement</button>
                 </div>
             </form>
+        </div>
+    </section>
+
+    <section class="card-grh overflow-hidden mb-4" th:if="${!#lists.isEmpty(bloquees)}">
+        <div class="card-tete"><span class="section-icon"><i class="fa-solid fa-lock"></i></span><h2 class="titre-section">Factures bloquées : paiement impossible</h2></div>
+        <div class="card-corps pb-0"><p class="small text-muted mb-2">Le rapprochement BC · BR · facture présente un écart. Aucun montant n'est payable tant que la facture n'est pas régularisée :
+            livraison ou remplacement manquant puis « Relancer le rapprochement », avoir du fournisseur, acceptation en exception motivée, ou annulation et nouvelle facture.</p></div>
+        <div class="table-responsive">
+            <table class="table table-grh align-middle mb-0">
+                <thead><tr><th>Facture</th><th>Fournisseur</th><th class="text-end">TTC</th><th class="text-end">Reste dû</th><th class="text-end">Contesté</th><th>Motif du blocage</th><th></th></tr></thead>
+                <tbody>
+                <tr th:each="f : ${bloquees}">
+                    <td><a class="fw-semibold" th:href="@{/achat/factures/{id}(id=${f['id_facture']})}" th:text="${f['numero_interne']}"></a><small class="d-block text-muted" th:text="${f['numero_facture']}"></small></td>
+                    <td class="small" th:text="${f['fournisseur']}"></td>
+                    <td class="text-end" th:text="${@fmt.ar(f['montant_ttc'])}"></td>
+                    <td class="text-end" th:text="${@fmt.ar(f['solde'])}"></td>
+                    <td class="text-end text-danger fw-semibold" th:text="${@fmt.ar(f['conteste'])}"></td>
+                    <td class="small text-muted" th:text="${f['motif']}"></td>
+                    <td class="text-end text-nowrap">
+                        <button class="btn btn-sm btn-secondary" type="button" disabled title="Facture bloquée par le rapprochement"><i class="fa-solid fa-lock me-1"></i>Payer</button>
+                        <a class="btn btn-sm btn-light border" th:href="@{/achat/factures/{id}(id=${f['id_facture']})}">Régulariser</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
         </div>
     </section>
 

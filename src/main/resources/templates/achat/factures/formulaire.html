@@ -38,7 +38,7 @@
         </div>
         <div class="card-corps border-top">
             <p class="small text-muted">Saisissez les quantités et prix <strong>figurant sur la facture</strong> (pas ceux attendus). Le rapprochement BC + BR + facture + avoirs est fait automatiquement :
-                un écart de quantité, de prix ou de TVA bloque la facture (paiement possible uniquement sur la partie non contestée).</p>
+                un écart de quantité, de prix ou de TVA bloque la facture : aucun paiement possible avant régularisation (livraison, avoir, exception ou annulation).</p>
             <div class="d-flex gap-2">
                 <a class="btn btn-light border" th:href="@{/achat/factures}">Retour</a>
                 <button class="btn btn-primary" type="submit"><i class="fa-solid fa-floppy-disk me-1"></i>Enregistrer et rapprocher</button>

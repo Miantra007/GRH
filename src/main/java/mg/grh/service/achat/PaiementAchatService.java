@@ -23,7 +23,7 @@ import java.util.*;
  *  - plus aucun identifiant de statut écrit en dur (2, 4...) : les statuts sont lus par leur code ;
  *  - le statut de paiement (A_PAYER, PARTIELLEMENT_PAYEE, SOLDEE) est CALCULÉ à partir des paiements
  *    et des avoirs, il n'est plus stocké ni mis à jour à la main ;
- *  - une facture bloquée ne peut être réglée que sur sa partie non contestée ;
+ *  - une facture bloquée par le rapprochement n'est pas payable du tout, il faut d'abord la régulariser ;
  *  - le numéro de paiement suit la numérotation des pièces (PAI-ANNEE-00001) au lieu d'un fragment d'UUID.
  * Les règles conservées : justificatif obligatoire, date non future, un seul fournisseur par paiement,
  * montant affecté plafonné au montant payable, verrouillage des factures (FOR UPDATE).
@@ -41,12 +41,12 @@ public class PaiementAchatService {
         this.jdbc = jdbc; this.factures = factures; this.factureService = factureService; this.journal = journal;
     }
 
-    /** Factures ayant un montant payable : conformes / en exception, ou partie non contestée d'une facture bloquée. */
+    /** Factures ayant un montant payable : conformes ou acceptées en exception, et non soldées. */
     @Transactional(readOnly = true)
     public List<Map<String, Object>> facturesAPayer() {
         List<Map<String, Object>> r = new ArrayList<>();
         for (FactureFournisseur f : factures.findAllByOrderByIdDesc()) {
-            if (!(f.estPayable() || f.estStatut("BLOQUEE"))) continue;
+            if (!f.estPayable()) continue;
             BigDecimal payable = factureService.payable(f);
             if (payable.signum() <= 0) continue;
             SituationFacture s = factureService.situation(f);
@@ -66,6 +66,28 @@ public class PaiementAchatService {
             r.add(m);
         }
         r.sort(Comparator.comparing(m -> (LocalDate) m.get("date_echeance"), Comparator.nullsLast(Comparator.naturalOrder())));
+        return r;
+    }
+
+    /** Factures bloquées par le rapprochement à trois pièces : affichées, mais aucun paiement possible. */
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> facturesBloquees() {
+        List<Map<String, Object>> r = new ArrayList<>();
+        for (FactureFournisseur f : factures.findAllByOrderByIdDesc()) {
+            if (!f.estStatut("BLOQUEE")) continue;
+            SituationFacture s = factureService.situation(f);
+            if (s.getReste().signum() <= 0) continue;
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id_facture", f.getId());
+            m.put("numero_interne", f.getNumeroInterne());
+            m.put("numero_facture", f.getNumeroFacture());
+            m.put("fournisseur", f.getFournisseur().getEmail());
+            m.put("montant_ttc", s.getMontantTtc());
+            m.put("solde", s.getReste());
+            m.put("conteste", factureService.rapprochement(f).getMontantConteste());
+            m.put("motif", f.getMotifBlocage());
+            r.add(m);
+        }
         return r;
     }
 
@@ -130,6 +152,9 @@ public class PaiementAchatService {
             if (fournisseur != null && !fournisseur.equals(f.getFournisseur().getId()))
                 throw new IllegalArgumentException("Un paiement ne peut régler que les factures d'un même fournisseur.");
             fournisseur = f.getFournisseur().getId();
+            if (f.estStatut("BLOQUEE"))
+                throw new IllegalArgumentException("La facture " + f.getNumeroInterne() + " est bloquée par le rapprochement BC / BR / facture : "
+                        + "aucun paiement n'est possible avant sa régularisation.");
             BigDecimal payable = factureService.payable(f);
             if (payable.signum() <= 0) throw new IllegalArgumentException("La facture " + f.getNumeroInterne() + " n'est pas payable (contrôle non conforme ou soldée).");
             if (e.getValue().compareTo(payable) > 0)

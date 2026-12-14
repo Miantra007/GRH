@@ -56,6 +56,16 @@
                         <button class="btn btn-outline-primary" type="submit"><i class="fa-solid fa-rotate me-1"></i>Relancer le rapprochement</button>
                     </form>
                     <a class="btn btn-success" th:if="${payable.signum() > 0}" th:href="@{/achat/paiements}"><i class="fa-solid fa-money-bill-transfer me-1"></i>Payer</a>
+                    <button class="btn btn-secondary" type="button" disabled th:if="${facture.estStatut('BLOQUEE')}" title="Facture bloquée par le rapprochement BC · BR · facture"><i class="fa-solid fa-lock me-1"></i>Payer</button>
+                </div>
+                <div class="alert alert-warning small" th:if="${facture.estStatut('BLOQUEE')}">
+                    <strong>Paiement bloqué</strong> : le rapprochement BC · BR · facture présente un écart. Aucun montant n'est payable, même la partie non contestée. Pour débloquer :
+                    <ol class="mb-0 mt-1 ps-3">
+                        <li><strong>Livraison ou remplacement manquant</strong> : attendre le bon de réception du magasinier, puis cliquer sur <em>Relancer le rapprochement</em>.</li>
+                        <li><strong>Le fournisseur émet un avoir</strong> pour l'écart : l'enregistrer ci-dessous, et le rapprochement est relancé automatiquement.</li>
+                        <li><strong>Écart justifié</strong> (contrat, acompte prévu…) : <em>Accepter en exception</em> avec un motif, qui reste tracé.</li>
+                        <li><strong>Facture erronée</strong> : l'annuler (motif obligatoire) et saisir la facture corrigée du fournisseur.</li>
+                    </ol>
                 </div>
                 <form th:if="${facture.estStatut('BLOQUEE')}" class="d-flex gap-2 mb-2" method="post" th:action="@{/achat/factures/{id}/exception(id=${facture.id})}" data-confirm="Accepter cette facture en exception malgré les écarts ?">
                     <input class="form-control" name="motif" placeholder="Justification de l’exception" required>

@@ -338,19 +338,21 @@ Cliquer sur **Enregistrer et rapprocher**.
 | Souris | 10 | 8 | 10 | 2 | 192 000 |
 | **Total contesté** | | | | | **2 112 000** |
 
-Montant payable maintenant (partie non contestée) : 9 600 000 − 2 112 000 = **7 488 000**.
+**Le paiement est entièrement bloqué** tant que la facture est *Bloquée*, y compris la partie non contestée. Sur la page de la facture :
+- « Payable maintenant » vaut **0** ;
+- le bouton **Payer** est grisé (cadenas) ;
+- un encadré « Paiement bloqué » indique comment régulariser (voir l'étape 13 bis).
 
 **Contrôle :** `directeur.achat@entreprise.mg` ne peut pas saisir de facture.
 
-## Étape 14 – Paiement partiel
+## Étape 14 – Paiement impossible tant que la facture est bloquée
 
-**Connexion (e-mail) :** `finance@entreprise.mg` · Achats → **Paiements**. FAC-2026-00001 affiche : TTC 9 600 000, reste dû 9 600 000, payable 7 488 000, *À payer*.
+**Connexion (e-mail) :** `finance@entreprise.mg` · Achats → **Paiements**
 
-1. Montant **8 000 000** : refusé, car il dépasse le montant payable.
-2. Montant 5 000 000 **sans justificatif** : refusé.
-3. Date du jour, mode **Virement**, référence **VIR-0001**, justificatif PDF, **5 000 000**, puis **Enregistrer le paiement**. Message : « Paiement PAI-2026-00001 enregistré et affecté aux factures sélectionnées. »
-
-**Attendu :** la facture est **Partiellement payée**, reste dû 4 600 000, payable maintenant 2 488 000. `fournisseur1@entreprise.mg` voit « Partiellement payée » dans *Factures et paiements*.
+**Attendu :**
+- Le tableau des factures à régler est vide (« Aucune facture avec un montant payable »).
+- FAC-2026-00001 apparaît dans la section **Factures bloquées : paiement impossible** : contesté 2 112 000, motif du blocage, bouton **Payer** grisé et lien **Régulariser** vers la facture.
+- Un paiement envoyé malgré tout (par exemple avec un formulaire modifié) est refusé côté serveur : « La facture FAC-2026-00001 est bloquée par le rapprochement BC / BR / facture : aucun paiement n'est possible avant sa régularisation. »
 
 **Contrôle :** `directeur.achat@entreprise.mg` ne peut pas accéder aux paiements.
 
@@ -365,6 +367,7 @@ Montant payable maintenant (partie non contestée) : 9 600 000 − 2 112 000 = *
 3. Bouton **Remplacement pour RCL-2026-00001 (2 Souris optique USB)**, BL **BL-A-003**, souris reçue 2, acceptée 2 : BR-2026-00005.
 
 **Attendu :** RCL-2026-00001 **Résolue**. BC **Livré**. RLA 0 sur les deux lignes (chaise conforme 9 ; souris acceptée 12, réclamée 2, conforme 10).
+Comme la facture FAC-2026-00001 du BC est bloquée, `finance@entreprise.mg` reçoit à chaque BR la notification « Livraison reçue : facture FAC-2026-00001 à recontrôler ».
 
 `magasinier@entreprise.mg` → Distributions : chaise 2, puis souris 2.
 **Attendu :** DA-2026-00001 **Clôturée automatiquement** (15 chaises et 10 souris remises) et le manager est notifié.
@@ -379,17 +382,33 @@ Montant payable maintenant (partie non contestée) : 9 600 000 − 2 112 000 = *
 
 **Attendu :** ligne Chaise : réclamée 1, conforme 8, **annulée 1**, RLA 0. Aucun remplacement n'est attendu. La DA reste **Clôturée** : 14 chaises remises plus 1 annulée par avoir couvrent les 15 demandées.
 
-## Étape 13 bis – Relance du rapprochement, avoir, solde
+## Étape 13 bis – Régulariser la facture pour débloquer le paiement
 
-**Connexion (e-mail) :** `finance@entreprise.mg` · FAC-2026-00001
+Une facture bloquée se débloque de quatre façons, toutes depuis sa page (Achats → Factures → FAC-2026-00001), compte `finance@entreprise.mg` :
 
-1. **Relancer le rapprochement** : la facture reste bloquée. Message : « Chaise de bureau : 9 facturé(s) pour 8 reçu(s) conforme(s)… Montant contesté : 960000.00 Ar » (1 chaise × 800 000 × 1,2).
+| Situation | Action | Effet |
+|---|---|---|
+| Livraison ou remplacement manquant | Attendre le BR du magasinier, puis **Relancer le rapprochement** | *Conforme* si les quantités conformes couvrent la facture |
+| Le fournisseur accorde un avoir pour l'écart | **Enregistrer un avoir du fournisseur** (PDF obligatoire) | Rapprochement relancé automatiquement, l'avoir est déduit du reste dû |
+| Écart justifié (contrat, acompte prévu…) | **Accepter en exception** avec un motif | Statut *Acceptée en exception*, payable, motif tracé |
+| Facture erronée | **Annuler la facture** (motif), puis saisir la facture corrigée | La nouvelle facture repasse au rapprochement |
+
+Dans ce scénario, on utilise les deux premières :
+
+1. **Relancer le rapprochement** : les livraisons de l'étape 8 bis ont couvert les souris, mais la chaise de l'étape 11 bis est annulée. La facture reste **bloquée** : « Chaise de bureau : 9 facturé(s) pour 8 reçu(s) conforme(s)… Montant contesté : 960000.00 Ar » (1 chaise × 800 000 × 1,2). Le paiement est toujours refusé.
 2. **Enregistrer un avoir du fournisseur** sans PDF : « Joignez le PDF original : Avoir original du fournisseur. »
 3. N° **AV-A-001**, date du jour, réclamation liée **RCL-2026-00002**, montant HT **800 000**, TVA 20, motif « Chaise détériorée », PDF, puis **Enregistrer l'avoir**. Message : « Avoir enregistré : il est déduit du montant dû. »
 
-**Attendu :** la facture passe automatiquement à **Conforme** et RCL-2026-00002 à **Résolue**. Avoirs 960 000 ; reste dû 9 600 000 − 960 000 − 5 000 000 = **3 640 000**.
+**Attendu :** la facture passe automatiquement à **Conforme** et RCL-2026-00002 à **Résolue**. Avoirs 960 000, reste dû et payable maintenant 9 600 000 − 960 000 = **8 640 000**. Le bouton **Payer** est actif et la facture n'est plus dans la section des factures bloquées.
 
-4. Paiements : mode **Chèque**, référence **CHQ-778812**, justificatif, **3 640 000**. Message : « Paiement PAI-2026-00002 enregistré… »
+## Étape 14 bis – Paiement partiel puis solde
+
+**Connexion (e-mail) :** `finance@entreprise.mg` · Achats → **Paiements**. FAC-2026-00001 : TTC 9 600 000, avoirs 960 000, payable 8 640 000, *À payer*.
+
+1. Montant **9 000 000** : refusé, « Le montant affecté à FAC-2026-00001 dépasse le montant payable (8640000.00 Ar). »
+2. Montant 5 000 000 **sans justificatif** : refusé.
+3. Date du jour, mode **Virement**, référence **VIR-0001**, justificatif PDF, **5 000 000** : « Paiement PAI-2026-00001 enregistré et affecté aux factures sélectionnées. » La facture est **Partiellement payée**, reste dû 3 640 000. `fournisseur1@entreprise.mg` voit « Partiellement payée » dans *Factures et paiements*.
+4. Mode **Chèque**, référence **CHQ-778812**, justificatif, **3 640 000** : PAI-2026-00002.
 
 **Attendu final :** FAC-2026-00001 **Soldée** (payé 8 640 000, reste dû 0). Plus aucune facture n'est à payer. `fournisseur1@entreprise.mg` voit **Soldée**.
 
@@ -408,7 +427,7 @@ Ce cas montre la réouverture automatique de la DA.
 
 ---
 
-## Récapitulatif de l'état final (après l'étape 13 bis)
+## Récapitulatif de l'état final (après l'étape 14 bis)
 
 | Document | Statut attendu |
 |---|---|

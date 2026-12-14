@@ -27,7 +27,7 @@ import java.util.*;
  *   2. BR : ce qui a été reçu CONFORME (accepté + surplus accepté - défauts réclamés), moins ce qui est déjà facturé ;
  *   3. la facture : ce qui est facturé ; les avoirs enregistrés couvrent la partie contestée.
  * Une facture qui facture plus que le reçu conforme (ex. 10 facturées pour 7 reçues) est BLOQUEE :
- * seule la partie non contestée peut être payée tant que l'écart n'est pas régularisé.
+ * aucun paiement n'est possible tant que l'écart n'est pas régularisé (livraison + relance, avoir, exception, annulation).
  */
 @Service
 public class FactureAchatService {
@@ -118,15 +118,14 @@ public class FactureAchatService {
         return new SituationFacture(ttc, avoirs, paye, reste, statut);
     }
 
-    /** Montant payable maintenant : le reste dû, ou pour une facture bloquée la seule partie non contestée. */
+    /**
+     * Montant payable maintenant : le reste dû d'une facture conforme ou acceptée en exception.
+     * Tant que le rapprochement BC / BR / facture présente un écart (facture BLOQUEE), rien n'est payable,
+     * pas même la partie non contestée : la facture doit d'abord être régularisée.
+     */
     @Transactional(readOnly = true)
     public BigDecimal payable(FactureFournisseur f) {
-        SituationFacture s = situation(f);
-        if (f.estPayable()) return s.getReste();
-        if (!f.estStatut("BLOQUEE")) return BigDecimal.ZERO;
-        ResultatRapprochement r = rapprochement(f);
-        BigDecimal nonConteste = r.getMontantTtc().subtract(r.getMontantConteste()).subtract(s.getPaye());
-        return nonConteste.min(s.getReste()).max(BigDecimal.ZERO);
+        return f.estPayable() ? situation(f).getReste() : BigDecimal.ZERO;
     }
 
     // ------------------------------------------------------------------ rapprochement

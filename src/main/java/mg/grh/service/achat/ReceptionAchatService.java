@@ -223,6 +223,14 @@ public class ReceptionAchatService {
         br.setDateValidation(LocalDateTime.now());
         receptions.saveAndFlush(br);
         journal.historiser(BonCommandeService.ENTITE, bc.getId(), "RECEPTION_VALIDEE", magasinierId, br.getNumero());
+        // Une livraison peut régulariser une facture bloquée : la Finance doit relancer le rapprochement.
+        for (Map<String, Object> f : jdbc.queryForList("""
+                SELECT f.id_facture, f.numero_interne FROM facture_fournisseur f
+                JOIN ref_facture_fournisseur_statut_controle s ON s.id_statut_controle = f.id_statut_controle
+                WHERE f.id_bc = ? AND s.code = 'BLOQUEE'""", bc.getId()))
+            journal.notifierRole("Financier", "Livraison reçue : facture " + f.get("numero_interne") + " à recontrôler",
+                    br.getNumero() + " validé sur " + bc.getNumero() + ". Relancez le rapprochement pour débloquer le paiement.",
+                    "/achat/factures/" + f.get("id_facture"));
         if (!surplusCrees.isEmpty())
             journal.notifierDirecteurAchat("Surplus à arbitrer : " + bc.getNumero(), "Surplus livré : " + String.join(", ", surplusCrees)
                     + ". Les unités sont en quarantaine.", "/achat/surplus");
