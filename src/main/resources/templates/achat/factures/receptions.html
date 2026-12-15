@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Bons de réception validés du BC : la facture est rapprochée de leur cumul (le schéma relie la facture au BC, pas à un BR). -->
+<section th:fragment="liste(receptions, facture)" class="card-grh overflow-hidden mb-4">
+    <div class="card-tete"><span class="section-icon"><i class="fa-solid fa-truck-ramp-box"></i></span>
+        <h2 class="titre-section">Bons de réception rapprochés</h2>
+        <span class="ms-auto small text-muted" th:text="${#lists.size(receptions)} + ' BR validé(s) sur ce BC'"></span></div>
+    <div class="card-corps pb-0"><p class="small text-muted mb-2">Une facture se rapproche du <strong>cumul de tous les BR validés</strong> du bon de commande
+        (livraisons partielles comprises), moins ce qui est déjà facturé par une autre facture non annulée et moins les défauts réclamés.</p></div>
+    <div class="table-responsive" th:if="${!#lists.isEmpty(receptions)}">
+        <table class="table table-grh mb-0">
+            <thead><tr><th>BR</th><th>BL fournisseur</th><th>Validé le</th><th>Quantités acceptées</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="br : ${receptions}">
+                <td><a class="fw-semibold" th:href="@{/achat/receptions/{id}(id=${br.id})}" th:text="${br.numero}"></a></td>
+                <td class="small" th:text="${br.bonLivraison != null ? br.bonLivraison.numeroBlFournisseur : '—'}"></td>
+                <td class="small" th:text="${@fmt.d(br.dateValidation)}"></td>
+                <td class="small"><span class="d-block" th:each="l : ${br.lignes}" th:if="${l.quantiteAcceptee.signum() > 0}"
+                        th:text="${l.article.designation} + ' : ' + ${@fmt.q(l.quantiteAcceptee)}"></span></td>
+                <td class="text-end"><span class="badge-statut cree" th:if="${facture != null and br.dateValidation != null and br.dateValidation.isAfter(facture.dateSaisie)}">Reçu après la saisie de la facture</span></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="etat-vide" th:if="${#lists.isEmpty(receptions)}"><p class="mb-0">Aucun BR validé : rien n'est encore facturable.</p></div>
+</section>
+</body>
+</html>

@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpSession;
 import mg.grh.dto.achat.AvoirForm;
 import mg.grh.dto.achat.FactureForm;
 import mg.grh.model.achat.BonCommande;
+import mg.grh.model.achat.BonReception;
 import mg.grh.model.achat.FactureFournisseur;
 import mg.grh.model.achat.Reclamation;
 import mg.grh.service.achat.*;
@@ -27,12 +28,13 @@ public class AchatFactureController {
     private final AchatAcces acces;
     private final FactureAchatService service;
     private final ReclamationAchatService reclamations;
+    private final ReceptionAchatService receptions;
     private final FichierAchatService fichiers;
     private final JournalAchatService journal;
 
-    public AchatFactureController(AchatAcces acces, FactureAchatService service, ReclamationAchatService reclamations,
+    public AchatFactureController(AchatAcces acces, FactureAchatService service, ReclamationAchatService reclamations, ReceptionAchatService receptions,
             FichierAchatService fichiers, JournalAchatService journal) {
-        this.acces = acces; this.service = service; this.reclamations = reclamations; this.fichiers = fichiers; this.journal = journal;
+        this.acces = acces; this.service = service; this.reclamations = reclamations; this.receptions = receptions; this.fichiers = fichiers; this.journal = journal;
     }
 
     @GetMapping
@@ -63,6 +65,7 @@ public class AchatFactureController {
         });
         model.addAttribute("bc", bc);
         model.addAttribute("facturables", facturables);
+        model.addAttribute("receptions", receptionsValidees(bcId));
         model.addAttribute("formulaire", f);
         return "achat/factures/formulaire";
     }
@@ -91,10 +94,19 @@ public class AchatFactureController {
         model.addAttribute("avoirs", service.avoirs(id));
         model.addAttribute("paiements", service.paiements(id));
         model.addAttribute("reclamations", recl);
+        model.addAttribute("receptions", receptionsValidees(f.getBonCommande().getId()));
         model.addAttribute("avoirForm", new AvoirForm());
         model.addAttribute("historique", journal.historique(FactureAchatService.ENTITE, id));
         model.addAttribute("estFinance", p.isFinance());
         return "achat/factures/detail";
+    }
+
+    /**
+     * Le schéma relie la facture au BC (et à ses lignes), pas à un BR : la facture est rapprochée du cumul de
+     * TOUS les BR validés du BC (ex. BR 1 = 7 chaises, BR 2 = 2 chaises pour un BC de 9).
+     */
+    private List<BonReception> receptionsValidees(Long bcId) {
+        return receptions.receptionsDe(bcId).stream().filter(br -> br.estStatut("VALIDE")).toList();
     }
 
     @PostMapping("/{id}/controle")

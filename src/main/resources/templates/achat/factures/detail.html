@@ -21,6 +21,8 @@
         <div class="col-6 col-md"><div class="card-grh card-corps"><small class="text-muted d-block">Payable maintenant</small><strong class="text-success" th:text="${@fmt.ar(payable)} + ' Ar'"></strong></div></div>
     </div>
 
+    <div th:replace="~{achat/factures/receptions :: liste(${receptions}, ${facture})}"></div>
+
     <section class="card-grh overflow-hidden mb-4">
         <div class="card-tete"><span class="section-icon"><i class="fa-solid fa-scale-balanced"></i></span><h2 class="titre-section">Rapprochement à trois pièces (BC · BR · facture)</h2>
             <span class="ms-auto badge-statut" th:classappend="${rapprochement.conforme} ? 'valide' : 'retard'" th:text="${rapprochement.conforme} ? 'Conforme' : 'Écarts'"></span></div>
